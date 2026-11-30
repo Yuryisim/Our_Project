@@ -3,11 +3,11 @@ const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
 const pool = new Pool({
-    user: process.env.DB_USER,
-    host: process.env.DB_HOST,
-    database: process.env.DB_NAME,
-    password: process.env.DB_PASSWORD,
-    port: Number(process.env.DB_PORT),
+    user: "postgres",
+    host: "localhost",
+    database: "Smart Notes",
+    password: "admin123",
+    port: 2227,
 });
 
 async function SignUp(username, password) { //Функция регистрации пользователя в бд, получает на вход новые логин и пароль ---- Возвращает айди нового пользователя
