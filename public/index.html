@@ -1,0 +1,3959 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Smart Notes — Удобная работа с заметками</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. Design Tokens & Themes (Light / Dark)
+       ========================================================================== */
+    :root {
+      --sidebar-width: 330px;
+      --morph-ease: cubic-bezier(0.65, 0, 0.35, 1);
+      --morph-duration: 0.72s;
+
+      --editor-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --editor-font-size: 15px;
+
+      /* Light Theme */
+      --green-bg: #5F9359;
+      --green-bg-hover: #52814D;
+      --green-accent: #5F9359;
+      --green-accent-soft: rgba(95, 147, 89, 0.14);
+
+      --sidebar-panel-bg: #E3EDE1;
+      --sidebar-panel-border: rgba(43, 54, 41, 0.12);
+      --sidebar-item-hover: rgba(255, 255, 255, 0.65);
+      --sidebar-item-active-bg: #FFFFFF;
+      --sidebar-item-active-border: #3F523D;
+      --sidebar-subtitle: #233821;
+      --sidebar-footer-text: #1B2C19;
+      --sidebar-footer-border: rgba(255, 255, 255, 0.18);
+
+      --workspace-bg: #FAF9F5;
+      --surface-bg: #FFFFFF;
+      --surface-subtle: #F2F4F0;
+      --border-subtle: #E2E6E0;
+      --border-input: #D8DFE4;
+
+      --text-primary: #1F2621;
+      --text-secondary: #68736A;
+      --text-muted: #8B968D;
+
+      --tab-track-bg: #EFF1F4;
+      --tab-active-bg: #FFFFFF;
+
+      --danger-bg: #FBE9E9;
+      --danger-bg-hover: #F7DADA;
+      --danger-border: #F2CACA;
+      --danger-text: #C53B3B;
+      --danger-btn-bg: #D9534F;
+      --danger-btn-hover: #C6433F;
+      --danger-btn-disabled: #E9C6C6;
+
+      --toggle-off: #CBD4CE;
+      --toggle-on: #5F9359;
+
+      --shadow-card: 0 20px 50px rgba(24, 46, 22, 0.22);
+      --shadow-popover: 0 12px 30px rgba(18, 30, 18, 0.16);
+      --shadow-drawer: 0 -8px 28px rgba(18, 30, 18, 0.14);
+    }
+
+    html[data-theme="dark"] {
+      --green-bg: #253A26;
+      --green-bg-hover: #304A31;
+      --green-accent: #68A062;
+      --green-accent-soft: rgba(104, 160, 98, 0.18);
+
+      --sidebar-panel-bg: #1C291D;
+      --sidebar-panel-border: rgba(255, 255, 255, 0.08);
+      --sidebar-item-hover: rgba(255, 255, 255, 0.05);
+      --sidebar-item-active-bg: #263827;
+      --sidebar-item-active-border: rgba(196, 226, 192, 0.42);
+      --sidebar-subtitle: #B8CEB6;
+      --sidebar-footer-text: #E5EFE4;
+      --sidebar-footer-border: rgba(255, 255, 255, 0.09);
+
+      --workspace-bg: #141915;
+      --surface-bg: #1D261E;
+      --surface-subtle: #243025;
+      --border-subtle: #2E3D30;
+      --border-input: #394B3B;
+
+      --text-primary: #ECF2EC;
+      --text-secondary: #9FB0A1;
+      --text-muted: #768878;
+
+      --tab-track-bg: #253326;
+      --tab-active-bg: #324434;
+
+      --danger-bg: rgba(197, 59, 59, 0.18);
+      --danger-bg-hover: rgba(197, 59, 59, 0.28);
+      --danger-border: rgba(224, 108, 108, 0.32);
+      --danger-text: #F28B8B;
+      --danger-btn-bg: #C54444;
+      --danger-btn-hover: #D65353;
+      --danger-btn-disabled: #4D3030;
+
+      --toggle-off: #445746;
+      --toggle-on: #68A062;
+
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.48);
+      --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --shadow-drawer: 0 -10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ==========================================================================
+       2. Reset & Base
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--green-bg);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 140, 120, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(120, 140, 120, 0.55);
+    }
+
+    /* ==========================================================================
+       3. App Shell & Morphing Architecture
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--workspace-bg);
+      transition: background-color 0.25s ease;
+    }
+
+    .green-panel {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--green-bg);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      transition:
+        width var(--morph-duration) var(--morph-ease),
+        background-color 0.25s ease;
+    }
+
+    .app-shell.is-authenticated .green-panel {
+      width: var(--sidebar-width);
+      box-shadow: 2px 0 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .brand-logo {
+      position: fixed;
+      top: 42px;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      font-size: 46px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: #FFFFFF;
+      white-space: nowrap;
+      user-select: none;
+      z-index: 45;
+      pointer-events: none;
+      transition:
+        top var(--morph-duration) var(--morph-ease),
+        left var(--morph-duration) var(--morph-ease),
+        transform var(--morph-duration) var(--morph-ease),
+        font-size var(--morph-duration) var(--morph-ease),
+        opacity 0.2s ease;
+    }
+
+    .app-shell.is-authenticated .brand-logo {
+      top: 22px;
+      left: 20px;
+      transform: translateX(0);
+      font-size: 34px;
+    }
+
+    /* ==========================================================================
+       4. Auth Layer
+       ========================================================================== */
+    .auth-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 112px 16px 28px;
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      pointer-events: auto;
+      transition:
+        transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.26s,
+        opacity 0.42s ease 0.26s,
+        visibility 0s linear 0.26s;
+    }
+
+    .app-shell.is-authenticated .auth-layer {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-120%);
+      pointer-events: none;
+      transition:
+        transform 0.44s cubic-bezier(0.4, 0, 1, 1) 0s,
+        opacity 0.3s ease 0s,
+        visibility 0s linear 0.44s;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--surface-bg);
+      border-radius: 20px;
+      padding: 32px 28px 28px;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease;
+    }
+
+    .auth-title {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .auth-subtitle {
+      margin: 6px 0 22px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .auth-tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 12px;
+      background-color: var(--tab-track-bg);
+      margin-bottom: 20px;
+    }
+
+    .auth-tab-indicator {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      background-color: var(--tab-active-bg);
+      border-radius: 9px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .auth-tabs.is-register .auth-tab-indicator {
+      transform: translateX(100%);
+    }
+
+    .auth-tab-btn {
+      position: relative;
+      z-index: 1;
+      height: 36px;
+      border: none;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-radius: 9px;
+      transition: color 0.2s ease;
+    }
+
+    .auth-tab-btn.is-active {
+      color: var(--text-primary);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-input);
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .form-input:focus {
+      border-color: var(--green-accent);
+      box-shadow: 0 0 0 3px var(--green-accent-soft);
+    }
+
+    .confirm-password-wrap {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      margin-bottom: 0;
+      transition: max-height 0.3s ease, opacity 0.25s ease, margin-bottom 0.3s ease;
+    }
+
+    .confirm-password-wrap.is-open {
+      max-height: 92px;
+      opacity: 1;
+      margin-bottom: 14px;
+    }
+
+    .auth-error {
+      min-height: 18px;
+      margin: -4px 0 10px;
+      font-size: 12.5px;
+      color: var(--danger-text);
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      height: 45px;
+      border: none;
+      border-radius: 11px;
+      background-color: var(--green-bg);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.12s ease;
+    }
+
+    .auth-submit-btn:hover {
+      background-color: var(--green-bg-hover);
+    }
+
+    .auth-submit-btn:active {
+      transform: scale(0.99);
+    }
+
+    .auth-submit-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       5. Sidebar Content
+       ========================================================================== */
+    .sidebar-inner {
+      width: var(--sidebar-width);
+      max-width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding-top: 66px;
+      pointer-events: none;
+    }
+
+    .app-shell.is-authenticated .sidebar-inner {
+      pointer-events: auto;
+    }
+
+    .sidebar-reveal {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(-34px);
+      transition:
+        transform 0.26s ease 0s,
+        opacity 0.2s ease 0s,
+        visibility 0s linear 0.26s;
+    }
+
+    .app-shell.is-authenticated .sidebar-reveal {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .app-shell.is-authenticated .reveal-1 {
+      transition:
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.32s,
+        opacity 0.4s ease 0.32s,
+        visibility 0s linear 0.32s;
+    }
+
+    .app-shell.is-authenticated .reveal-2 {
+      transition:
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.40s,
+        opacity 0.4s ease 0.40s,
+        visibility 0s linear 0.40s;
+    }
+
+    .app-shell.is-authenticated .reveal-3 {
+      transition:
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.48s,
+        opacity 0.4s ease 0.48s,
+        visibility 0s linear 0.48s;
+    }
+
+    .app-shell.is-authenticated .reveal-4 {
+      transition:
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.56s,
+        opacity 0.4s ease 0.56s,
+        visibility 0s linear 0.56s;
+    }
+
+    .sidebar-subtitle {
+      margin: 0 20px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--sidebar-subtitle);
+      user-select: none;
+    }
+
+    /* Search & Tag Filter Card */
+    .search-card {
+      margin: 0 18px 14px;
+      background-color: var(--sidebar-panel-bg);
+      border-radius: 6px;
+      border: 1px solid var(--sidebar-panel-border);
+      overflow: hidden;
+      transition: background-color 0.25s ease;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--sidebar-panel-border);
+    }
+
+    .search-icon {
+      width: 16px;
+      height: 16px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .search-clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .search-clear-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .active-tags-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--sidebar-panel-border);
+    }
+
+    .active-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--green-accent);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .active-tag-chip:hover {
+      opacity: 0.88;
+    }
+
+    .active-tag-chip-remove {
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0.9;
+    }
+
+    .search-params-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: left;
+      transition: color 0.15s ease;
+    }
+
+    .search-params-toggle:hover {
+      color: var(--text-primary);
+    }
+
+    .search-params-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-params-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background-color: var(--green-accent);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .search-params-chevron {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.22s ease;
+    }
+
+    .search-params-toggle.is-open .search-params-chevron {
+      transform: rotate(180deg);
+    }
+
+    .search-params-body {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      padding: 0 12px;
+      transition: max-height 0.28s ease, opacity 0.2s ease, padding 0.25s ease;
+    }
+
+    .search-params-body.is-open {
+      max-height: 260px;
+      overflow-y: auto;
+      opacity: 1;
+      padding: 8px 12px 10px;
+      border-top: 1px solid var(--sidebar-panel-border);
+    }
+
+    .search-param-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .search-sort-select {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--sidebar-panel-border);
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .search-tags-section {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--sidebar-panel-border);
+    }
+
+    .search-tags-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .search-tags-reset {
+      border: none;
+      background: transparent;
+      color: var(--green-accent);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .search-tags-reset:hover {
+      text-decoration: underline;
+    }
+
+    .search-tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .search-tags-empty {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--sidebar-panel-border);
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tag-chip:hover {
+      border-color: var(--green-accent);
+      color: var(--green-accent);
+    }
+
+    .tag-chip.is-active {
+      background-color: var(--green-accent);
+      border-color: var(--green-accent);
+      color: #FFFFFF;
+    }
+
+    /* Notes List Card */
+    .notes-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      margin: 0 18px 14px;
+      background-color: var(--sidebar-panel-bg);
+      border-radius: 6px;
+      border: 1px solid var(--sidebar-panel-border);
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+      transition: background-color 0.25s ease;
+    }
+
+    .notes-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--sidebar-panel-border);
+      flex-shrink: 0;
+    }
+
+    .notes-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    .notes-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .notes-count {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .add-menu-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .add-note-trigger {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .add-menu-wrap:hover .add-note-trigger,
+    .add-menu-wrap.is-open .add-note-trigger {
+      background-color: var(--sidebar-item-hover);
+      color: var(--green-accent);
+    }
+
+    .add-hover-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: -2px;
+      min-width: 196px;
+      background-color: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 6px;
+      box-shadow: var(--shadow-popover);
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+    }
+
+    .add-hover-panel::before {
+      content: '';
+      position: absolute;
+      top: -12px;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: transparent;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .add-menu-wrap:hover .add-hover-panel,
+      .add-menu-wrap:focus-within .add-hover-panel {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+        pointer-events: auto;
+        transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0s;
+      }
+    }
+
+    .add-menu-wrap.is-open .add-hover-panel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      pointer-events: auto;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0s;
+    }
+
+    .popover-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .popover-item:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    .popover-item.is-danger {
+      color: var(--danger-text);
+    }
+
+    .popover-item.is-danger:hover {
+      background-color: var(--danger-bg);
+    }
+
+    .popover-item svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .notes-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 6px;
+    }
+
+    .notes-empty-search {
+      padding: 28px 14px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .note-item {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 10px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .note-item:hover {
+      background-color: var(--sidebar-item-hover);
+    }
+
+    .note-item.is-active {
+      background-color: var(--sidebar-item-active-bg);
+      border-color: var(--sidebar-item-active-border);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .note-doc-icon {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .note-item.is-active .note-doc-icon {
+      color: var(--text-primary);
+    }
+
+    .note-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .note-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .note-rename-input {
+      width: 100%;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid var(--green-accent);
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .note-dates {
+      margin-top: 3px;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-tags-row {
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .note-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--green-accent-soft);
+      color: var(--green-accent);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .note-tag-pill:hover,
+    .note-tag-pill.is-active {
+      background-color: var(--green-accent);
+      color: #FFFFFF;
+    }
+
+    .note-more-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .note-item:hover .note-more-btn,
+    .note-item.is-active .note-more-btn,
+    .note-item.menu-open .note-more-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .note-more-btn:hover {
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+    }
+
+    .note-context-menu {
+      position: fixed;
+      min-width: 162px;
+      background-color: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 6px;
+      box-shadow: var(--shadow-popover);
+      z-index: 90;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(0.95);
+      transform-origin: top right;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
+    }
+
+    .note-context-menu.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+      pointer-events: auto;
+      transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0s;
+    }
+
+    /* ==========================================================================
+       6. Settings Drawer & Footer
+       ========================================================================== */
+    .settings-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .settings-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 24, 16, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .settings-clip.is-open .settings-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-drawer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 92%;
+      overflow-y: auto;
+      background-color: var(--surface-bg);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 14px 14px 6px 6px;
+      padding: 18px 16px 16px;
+      box-shadow: var(--shadow-drawer);
+      transform: translateY(105%);
+      pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    .settings-clip.is-open .settings-drawer {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .settings-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .settings-subtitle {
+      margin: 3px 0 0;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .icon-close-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-close-btn:hover {
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+    }
+
+    .settings-section {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .settings-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .setting-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .setting-desc {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--toggle-off);
+      border-radius: 999px;
+      transition: background-color 0.2s ease;
+    }
+
+    .switch-slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .switch-slider {
+      background-color: var(--toggle-on);
+    }
+
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(18px);
+    }
+
+    .settings-actions {
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .settings-logout-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .settings-logout-btn:hover {
+      background-color: var(--border-subtle);
+    }
+
+    .settings-delete-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--danger-border);
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .settings-delete-btn:hover {
+      background-color: var(--danger-bg-hover);
+    }
+
+    .settings-delete-note {
+      margin: 2px 0 0;
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--sidebar-footer-border);
+      flex-shrink: 0;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: var(--sidebar-panel-bg);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sidebar-footer-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gear-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--sidebar-footer-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, transform 0.35s ease;
+    }
+
+    .gear-btn:hover {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .gear-btn.is-active {
+      transform: rotate(60deg);
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ==========================================================================
+       7. Main Workspace & Markdown Editor
+       ========================================================================== */
+    .main-workspace {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: var(--sidebar-width);
+      background-color: var(--workspace-bg);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(22px);
+      transition:
+        opacity 0.25s ease 0s,
+        transform 0.25s ease 0s,
+        visibility 0s linear 0.25s,
+        background-color 0.25s ease;
+    }
+
+    .app-shell.is-authenticated .main-workspace {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+      transition:
+        opacity 0.48s ease 0.38s,
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.38s,
+        visibility 0s linear 0.38s,
+        background-color 0.25s ease;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      user-select: none;
+    }
+
+    .empty-state-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .empty-state-desc {
+      margin: 8px 0 0;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .editor-view {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .editor-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: var(--workspace-bg);
+      flex-shrink: 0;
+    }
+
+    .editor-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mobile-back-btn {
+      display: none;
+      height: 40px;
+      padding: 0 12px 0 8px;
+      gap: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mobile-back-btn:active {
+      background-color: var(--surface-subtle);
+    }
+
+    .editor-title-col {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .editor-title-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .editor-title-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .editor-meta-line {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .editor-tags-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .editor-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-btn.is-active {
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .save-status {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .save-btn {
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 9px;
+      background-color: var(--green-bg);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .save-btn:hover {
+      background-color: var(--green-bg-hover);
+    }
+
+    /* Markdown & Font Toolbar */
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 32px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: var(--surface-subtle);
+      flex-shrink: 0;
+    }
+
+    .toolbar-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 20px;
+      margin: 0 5px;
+      background-color: var(--border-subtle);
+    }
+
+    .toolbar-select {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .toolbar-btn {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .toolbar-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .toolbar-btn:hover {
+      background-color: var(--surface-bg);
+      border-color: var(--border-subtle);
+      color: var(--green-accent);
+    }
+
+    .toolbar-size-label {
+      min-width: 34px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .editor-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .editor-textarea {
+      flex: 1;
+      width: 100%;
+      border: none;
+      resize: none;
+      outline: none;
+      padding: 24px 32px 48px;
+      background-color: var(--workspace-bg);
+      color: var(--text-primary);
+      font-family: var(--editor-font-family);
+      font-size: var(--editor-font-size);
+      line-height: 1.7;
+    }
+
+    .editor-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .markdown-preview {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 32px 48px;
+      font-family: var(--editor-font-family);
+      font-size: var(--editor-font-size);
+      line-height: 1.72;
+      color: var(--text-primary);
+    }
+
+    .markdown-preview h1,
+    .markdown-preview h2,
+    .markdown-preview h3,
+    .markdown-preview h4,
+    .markdown-preview h5,
+    .markdown-preview h6 {
+      margin: 1.2em 0 0.5em;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .markdown-preview h1 { font-size: 1.75em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-subtle); }
+    .markdown-preview h2 { font-size: 1.45em; }
+    .markdown-preview h3 { font-size: 1.2em; }
+    .markdown-preview p { margin: 0.65em 0; }
+    .markdown-preview a { color: var(--green-accent); text-decoration: underline; }
+    .markdown-preview ul, .markdown-preview ol { padding-left: 1.5em; margin: 0.6em 0; }
+    .markdown-preview li { margin: 0.25em 0; }
+    .markdown-preview blockquote {
+      margin: 0.8em 0;
+      padding: 8px 14px;
+      border-left: 3px solid var(--green-accent);
+      background-color: var(--surface-subtle);
+      color: var(--text-secondary);
+      border-radius: 0 8px 8px 0;
+    }
+    .markdown-preview code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background-color: var(--surface-subtle);
+    }
+    .markdown-preview pre {
+      margin: 0.9em 0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      overflow-x: auto;
+    }
+    .markdown-preview pre code {
+      padding: 0;
+      background: transparent;
+      font-size: 0.86em;
+    }
+    .markdown-preview hr {
+      border: none;
+      border-top: 1px solid var(--border-subtle);
+      margin: 1.4em 0;
+    }
+    .markdown-preview table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1em 0;
+      font-size: 0.94em;
+    }
+    .markdown-preview th, .markdown-preview td {
+      border: 1px solid var(--border-subtle);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .markdown-preview th {
+      background-color: var(--surface-subtle);
+      font-weight: 600;
+    }
+    .markdown-preview img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 0.6em 0;
+    }
+    .preview-checklist-item {
+      list-style: none;
+      margin-left: -1.4em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-checklist-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--green-accent);
+      cursor: pointer;
+    }
+    .preview-checklist-item.is-checked span {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       8. Delete Account Modal & Toast
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(12, 18, 13, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+    }
+
+    .modal-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.2s ease, visibility 0s linear 0s;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 370px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background-color: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      transform: scale(0.96);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-overlay.is-open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .modal-title {
+      margin: 4px 0 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-desc {
+      margin: 8px 0 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .modal-warning-box {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .modal-hint {
+      margin: 6px 0 16px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 10px;
+    }
+
+    .modal-cancel-btn {
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-confirm-delete-btn {
+      height: 40px;
+      border-radius: 10px;
+      border: none;
+      background-color: var(--danger-btn-bg);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .modal-confirm-delete-btn:hover:not(:disabled) {
+      background-color: var(--danger-btn-hover);
+    }
+
+    .modal-confirm-delete-btn:disabled {
+      background-color: var(--danger-btn-disabled);
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 140%);
+      z-index: 120;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background-color: #1F2A20;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-popover);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0.25s;
+    }
+
+    .toast.is-visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      visibility: visible;
+      transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0s;
+    }
+
+    /* ==========================================================================
+       9. Responsive Mobile & Touch Support (<= 820px)
+       ========================================================================== */
+    @media (hover: none), (pointer: coarse) {
+      .note-more-btn {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell.is-authenticated .green-panel {
+        width: 100%;
+      }
+      .sidebar-inner {
+        width: 100%;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .sidebar-footer {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      }
+      .main-workspace {
+        left: 0;
+        z-index: 50;
+        transform: translateX(100%);
+        transition:
+          transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.25s ease,
+          visibility 0s linear 0.34s,
+          background-color 0.25s ease;
+      }
+      .app-shell.is-authenticated.mobile-editor-open .main-workspace {
+        transform: translateX(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition:
+          transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.25s ease,
+          visibility 0s linear 0s,
+          background-color 0.25s ease;
+      }
+      .app-shell.is-authenticated.mobile-editor-open .brand-logo {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .mobile-back-btn {
+        display: inline-flex;
+      }
+
+      /* Prevent iOS Safari auto-zoom on focus (font-size >= 16px) */
+      .form-input,
+      .search-input,
+      .note-rename-input,
+      .search-sort-select,
+      .toolbar-select,
+      .editor-textarea {
+        font-size: 16px;
+      }
+
+      .auth-layer {
+        padding: 96px 14px 20px;
+        align-items: flex-start;
+        overflow-y: auto;
+      }
+      .auth-card {
+        margin: auto 0;
+        padding: 24px 20px 22px;
+      }
+      .brand-logo {
+        top: 28px;
+        font-size: 38px;
+      }
+
+      .add-note-trigger,
+      .note-more-btn,
+      .gear-btn,
+      .icon-close-btn,
+      .search-clear-btn {
+        min-width: 40px;
+        min-height: 40px;
+      }
+      .popover-item {
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 14px;
+      }
+      .search-params-toggle {
+        min-height: 40px;
+        font-size: 13px;
+      }
+      .tag-chip {
+        min-height: 34px;
+        padding: 5px 11px;
+        font-size: 13px;
+      }
+      .note-tag-pill {
+        padding: 3px 8px;
+        font-size: 11.5px;
+      }
+      .note-item {
+        padding: 12px 10px;
+      }
+
+      .editor-header {
+        padding: 12px 14px;
+        padding-top: calc(12px + env(safe-area-inset-top, 0px));
+        gap: 10px;
+      }
+      .editor-title-wrap {
+        width: 100%;
+        flex-basis: 100%;
+        align-items: center;
+      }
+      .editor-title-input {
+        font-size: 19px;
+      }
+      .editor-controls {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .save-btn,
+      .mode-btn {
+        min-height: 40px;
+        padding: 0 14px;
+        font-size: 13.5px;
+      }
+
+      .editor-toolbar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 8px 14px;
+        gap: 6px;
+      }
+      .editor-toolbar::-webkit-scrollbar {
+        display: none;
+      }
+      .toolbar-group {
+        flex-shrink: 0;
+        gap: 4px;
+      }
+      .toolbar-divider {
+        flex-shrink: 0;
+      }
+      .toolbar-btn {
+        min-width: 40px;
+        height: 40px;
+        padding: 0 10px;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .toolbar-select {
+        height: 40px;
+        padding: 0 10px;
+        flex-shrink: 0;
+      }
+
+      .editor-textarea,
+      .markdown-preview {
+        padding: 16px 14px calc(40px + env(safe-area-inset-bottom, 0px));
+      }
+      .settings-drawer {
+        max-height: 88dvh;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Morphing Brand Logo -->
+    <h1 class="brand-logo">Smart Notes</h1>
+
+    <!-- Auth Layer -->
+    <div id="authLayer" class="auth-layer">
+      <div class="auth-card">
+        <h2 class="auth-title">Авторизация</h2>
+        <p class="auth-subtitle">Войдите в аккаунт или создайте новый.</p>
+
+        <div id="authTabs" class="auth-tabs">
+          <div class="auth-tab-indicator"></div>
+          <button type="button" id="tabLogin" class="auth-tab-btn is-active">Вход</button>
+          <button type="button" id="tabRegister" class="auth-tab-btn">Регистрация</button>
+        </div>
+
+        <form id="authForm" novalidate>
+          <div class="form-group">
+            <label for="authUsername" class="form-label">Имя пользователя</label>
+            <input id="authUsername" type="text" class="form-input" placeholder="Введите имя пользователя" autocomplete="username" />
+          </div>
+
+          <div class="form-group">
+            <label for="authPassword" class="form-label">Пароль</label>
+            <input id="authPassword" type="password" class="form-input" placeholder="Введите пароль" autocomplete="current-password" />
+          </div>
+
+          <div id="confirmPasswordWrap" class="confirm-password-wrap">
+            <label for="authConfirmPassword" class="form-label">Повторите пароль</label>
+            <input id="authConfirmPassword" type="password" class="form-input" placeholder="Повторите пароль" autocomplete="new-password" />
+          </div>
+
+          <div id="authError" class="auth-error"></div>
+
+          <button type="submit" id="authSubmitBtn" class="auth-submit-btn">Войти</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Left Green Backdrop / Sidebar -->
+    <aside class="green-panel">
+      <div class="sidebar-inner">
+        <p class="sidebar-subtitle sidebar-reveal reveal-1">Удобная работа с заметками</p>
+
+        <!-- Search & Tag Filter Card -->
+        <div class="search-card sidebar-reveal reveal-2">
+          <div class="search-row">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="searchInput" type="text" class="search-input" placeholder="Поиск заметок или #тег..." />
+            <button type="button" id="searchClearBtn" class="search-clear-btn hidden" title="Очистить поиск">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div id="activeTagsBar" class="active-tags-bar hidden"></div>
+
+          <button type="button" id="searchParamsToggle" class="search-params-toggle">
+            <span class="search-params-left">
+              <span>Параметры поиска</span>
+              <span id="searchParamsBadge" class="search-params-badge hidden">0</span>
+            </span>
+            <svg class="search-params-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div id="searchParamsBody" class="search-params-body">
+            <div class="search-param-row">
+              <span>Сортировка</span>
+              <select id="sortSelect" class="search-sort-select">
+                <option value="updated_desc">По дате изменения</option>
+                <option value="created_desc">По дате создания</option>
+                <option value="title_asc">По названию</option>
+              </select>
+            </div>
+
+            <div class="search-tags-section">
+              <div class="search-tags-header">
+                <span>Теги</span>
+                <button type="button" id="resetTagsBtn" class="search-tags-reset hidden">Сбросить</button>
+              </div>
+              <div id="tagFilterList" class="search-tags-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes Container & Settings Drawer Host -->
+        <div class="notes-card sidebar-reveal reveal-3">
+          <div class="notes-card-header">
+            <span class="notes-card-title">ЗАМЕТКИ</span>
+            <div class="notes-header-right">
+              <span id="notesCount" class="notes-count">0</span>
+              <div id="addMenuWrap" class="add-menu-wrap">
+                <button type="button" id="addNoteTrigger" class="add-note-trigger" aria-label="Добавить заметку">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+                <div class="add-hover-panel">
+                  <button type="button" id="btnCreateNote" class="popover-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="12" y1="18" x2="12" y2="12"></line>
+                      <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                    <span>Создать заметку</span>
+                  </button>
+                  <button type="button" id="btnImportMd" class="popover-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Открыть файл (.md)</span>
+                  </button>
+                </div>
+              </div>
+              <input id="mdFileInput" type="file" accept=".md,.markdown,.txt" class="hidden" />
+            </div>
+          </div>
+
+          <div id="notesList" class="notes-list"></div>
+
+          <!-- Slide-up Settings Drawer -->
+          <div id="settingsClip" class="settings-clip">
+            <div id="settingsBackdrop" class="settings-backdrop"></div>
+            <div class="settings-drawer">
+              <div class="settings-header">
+                <div>
+                  <h3 class="settings-title">Настройки</h3>
+                  <p class="settings-subtitle">Сделайте заметки удобнее для себя</p>
+                </div>
+                <button type="button" id="closeSettingsBtn" class="icon-close-btn" aria-label="Закрыть настройки">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-label">Оформление</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-name">Тёмная тема</div>
+                    <div class="setting-desc">Меньше яркости вечером</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="darkThemeToggle" />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-label">Заметки</div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-name">Автосохранение</div>
+                    <div class="setting-desc">Сохранять изменения сразу</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="autosaveToggle" checked />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-actions">
+                <button type="button" id="logoutBtn" class="settings-logout-btn">Выйти из аккаунта</button>
+                <button type="button" id="openDeleteAccountBtn" class="settings-delete-btn">Удалить аккаунт</button>
+                <p class="settings-delete-note">Все заметки будут удалены навсегда.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer sidebar-reveal reveal-4">
+          <div class="user-profile">
+            <div class="user-avatar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <span id="sidebarUsername" class="user-name">Пользователь</span>
+          </div>
+          <button type="button" id="gearBtn" class="gear-btn" title="Настройки" aria-label="Настройки">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Right Workspace -->
+    <main class="main-workspace">
+      <div id="emptyState" class="empty-state">
+        <h2 class="empty-state-title">Пусто</h2>
+        <p class="empty-state-desc">Для начала работы выберите заметку</p>
+      </div>
+
+      <div id="editorView" class="editor-view hidden">
+        <header class="editor-header">
+          <div class="editor-title-wrap">
+            <button type="button" id="mobileBackBtn" class="mobile-back-btn" aria-label="Назад к списку">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Назад</span>
+            </button>
+            <div class="editor-title-col">
+              <input id="editorTitleInput" type="text" class="editor-title-input" placeholder="Без названия" />
+              <div class="editor-meta-line">
+                <span id="editorDatesText">Создано: — | Изменено: —</span>
+                <span>•</span>
+                <span id="editorStatsText">0 слов, 0 симв.</span>
+              </div>
+              <div id="editorTagsRow" class="editor-tags-row hidden"></div>
+            </div>
+          </div>
+
+          <div class="editor-controls">
+            <span id="saveStatus" class="save-status">Сохранено</span>
+            <button type="button" id="manualSaveBtn" class="save-btn">Сохранить</button>
+            <div class="mode-switch">
+              <button type="button" id="btnModeEdit" class="mode-btn is-active">Редактор</button>
+              <button type="button" id="btnModePreview" class="mode-btn">Превью</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Editor Toolbar with clean 16x16 linear SVG icons -->
+        <div id="editorToolbar" class="editor-toolbar">
+          <div class="toolbar-group">
+            <select id="fontFamilySelect" class="toolbar-select" title="Шрифт редактора">
+              <option value="sans">Без засечек</option>
+              <option value="serif">С засечками</option>
+              <option value="mono">Моноширинный</option>
+            </select>
+            <button type="button" id="fontSizeDecBtn" class="toolbar-btn" title="Уменьшить шрифт">A-</button>
+            <span id="fontSizeLabel" class="toolbar-size-label">15px</span>
+            <button type="button" id="fontSizeIncBtn" class="toolbar-btn" title="Увеличить шрифт">A+</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group">
+            <button type="button" class="toolbar-btn" data-md="h1" title="Заголовок 1">H1</button>
+            <button type="button" class="toolbar-btn" data-md="h2" title="Заголовок 2">H2</button>
+            <button type="button" class="toolbar-btn" data-md="h3" title="Заголовок 3">H3</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group">
+            <button type="button" class="toolbar-btn" data-md="bold" title="Жирный (Ctrl+B)" aria-label="Жирный">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path>
+                <path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="italic" title="Курсив (Ctrl+I)" aria-label="Курсив">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="4" x2="10" y2="4"></line>
+                <line x1="14" y1="20" x2="5" y2="20"></line>
+                <line x1="15" y1="4" x2="9" y2="20"></line>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="strike" title="Зачёркнутый" aria-label="Зачёркнутый">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 4H9a3 3 0 0 0-2.83 4"></path>
+                <path d="M14 12a4 4 0 0 1 0 8H6"></path>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="code" title="Инлайн-код" aria-label="Инлайн-код">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group">
+            <button type="button" class="toolbar-btn" data-md="ul" title="Маркированный список" aria-label="Маркированный список">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <circle cx="4" cy="6" r="1" fill="currentColor"></circle>
+                <circle cx="4" cy="12" r="1" fill="currentColor"></circle>
+                <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="ol" title="Нумерованный список" aria-label="Нумерованный список">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="10" y1="6" x2="21" y2="6"></line>
+                <line x1="10" y1="12" x2="21" y2="12"></line>
+                <line x1="10" y1="18" x2="21" y2="18"></line>
+                <path d="M4 6h1v4"></path>
+                <path d="M4 10h2"></path>
+                <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="check" title="Чек-лист" aria-label="Чек-лист">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="6" height="6" rx="1"></rect>
+                <path d="m3 17 2 2 4-4"></path>
+                <line x1="13" y1="8" x2="21" y2="8"></line>
+                <line x1="13" y1="17" x2="21" y2="17"></line>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="quote" title="Цитата" aria-label="Цитата">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path>
+                <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="codeblock" title="Блок кода" aria-label="Блок кода">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <polyline points="9 9 6 12 9 15"></polyline>
+                <polyline points="15 9 18 12 15 15"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group">
+            <button type="button" class="toolbar-btn" data-md="link" title="Ссылка (Ctrl+K)" aria-label="Ссылка">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="image" title="Изображение" aria-label="Изображение">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="table" title="Таблица" aria-label="Таблица">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="3" y1="15" x2="21" y2="15"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-btn" data-md="hr" title="Разделитель" aria-label="Разделитель">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <textarea id="editorTextarea" class="editor-textarea" placeholder="Начните писать заметку в Markdown..."></textarea>
+          <div id="markdownPreview" class="markdown-preview hidden"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Floating Context Menu for Note 3-Dots -->
+    <div id="noteContextMenu" class="note-context-menu">
+      <button type="button" id="ctxRenameBtn" class="popover-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+        <span>Изменить</span>
+      </button>
+      <button type="button" id="ctxDownloadBtn" class="popover-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Скачать (.md)</span>
+      </button>
+      <button type="button" id="ctxDeleteBtn" class="popover-item is-danger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Удалить</span>
+      </button>
+    </div>
+
+    <!-- Delete Account Modal -->
+    <div id="deleteAccountModal" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-top">
+          <div>
+            <div class="modal-eyebrow">УДАЛЕНИЕ АККАУНТА</div>
+            <h3 class="modal-title">Удалить аккаунт?</h3>
+          </div>
+          <button type="button" id="closeDeleteModalBtn" class="icon-close-btn" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <p class="modal-desc">Все ваши заметки и данные будут удалены навсегда. Восстановить аккаунт не получится.</p>
+        <div class="modal-warning-box">Это действие нельзя отменить.</div>
+
+        <label for="deleteAccountPassword" class="form-label">Пароль от аккаунта</label>
+        <input id="deleteAccountPassword" type="password" class="form-input" placeholder="Введите текущий пароль" />
+        <p class="modal-hint">Для подтверждения введите пароль.</p>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelDeleteAccountBtn" class="modal-cancel-btn">Отмена</button>
+          <button type="button" id="confirmDeleteAccountBtn" class="modal-confirm-delete-btn" disabled>Удалить аккаунт</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. API Service Layer (Express.js + express-session + PostgreSQL)
+         ======================================================================== */
+      const BASE_URL = '';
+
+      function normalizeNote(row) {
+        if (!row) return null;
+        return {
+          id: row.files_id !== undefined ? row.files_id : row.id,
+          title: row.title || 'Без названия',
+          content: row.content || '',
+          createdAt: row.created_at || row.createdAt || null,
+          updatedAt: row.updated_at || row.updatedAt || null,
+          tags: Array.isArray(row.tags_name)
+            ? row.tags_name
+            : (Array.isArray(row.tags) ? row.tags : [])
+        };
+      }
+
+      const ApiService = {
+        async request(path, options) {
+          const opts = Object.assign({ credentials: 'include' }, options || {});
+          const headers = Object.assign({}, opts.headers || {});
+          if (opts.body && !headers['Content-Type']) {
+            headers['Content-Type'] = 'application/json';
+          }
+          opts.headers = headers;
+
+          const res = await fetch(BASE_URL + path, opts);
+          const data = await res.json().catch(function () { return {}; });
+
+          if (res.status === 401) {
+            const msg = data.error || data.message || 'Необходима авторизация';
+            if (state.authenticated) {
+              resetToAuthScreen(msg);
+            }
+            const err = new Error(msg);
+            err.status = 401;
+            throw err;
+          }
+
+          if (!res.ok) {
+            const err = new Error(data.error || data.message || 'Ошибка сервера');
+            err.status = res.status;
+            throw err;
+          }
+
+          return data;
+        },
+
+        async register(username, password) {
+          return this.request('/api/register', {
+            method: 'POST',
+            body: JSON.stringify({ username: username, password: password })
+          });
+        },
+
+        async login(username, password) {
+          return this.request('/api/login', {
+            method: 'POST',
+            body: JSON.stringify({ username: username, password: password })
+          });
+        },
+
+        async logout() {
+          return this.request('/api/logout', { method: 'POST' });
+        },
+
+        async deleteAccount(password) {
+          return this.request('/api/account', {
+            method: 'DELETE',
+            body: JSON.stringify({ password: password })
+          });
+        },
+
+        async getNotes() {
+          const rows = await this.request('/api/docs', { method: 'GET' });
+          return Array.isArray(rows) ? rows.map(normalizeNote) : [];
+        },
+
+        async searchNotes(query, tags, sort) {
+          const qs = new URLSearchParams();
+          if (query) qs.set('q', query);
+          if (Array.isArray(tags) && tags.length > 0) qs.set('tags', tags.join(','));
+          if (sort) qs.set('sort', sort);
+          const suffix = qs.toString() ? ('?' + qs.toString()) : '';
+          const rows = await this.request('/api/search' + suffix, { method: 'GET' });
+          return Array.isArray(rows) ? rows.map(normalizeNote) : [];
+        },
+
+        async getTags() {
+          const tags = await this.request('/api/tags', { method: 'GET' });
+          return Array.isArray(tags) ? tags : [];
+        },
+
+        async createNote(noteData) {
+          const created = await this.request('/api/docs', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: noteData.title || 'Новая заметка',
+              content: noteData.content || ''
+            })
+          });
+          return normalizeNote(created);
+        },
+
+        async updateNote(id, data) {
+          const updated = await this.request('/api/docs/' + encodeURIComponent(id), {
+            method: 'PUT',
+            body: JSON.stringify({
+              title: data.title,
+              content: data.content
+            })
+          });
+          return normalizeNote(updated);
+        },
+
+        async deleteNote(id) {
+          return this.request('/api/docs/' + encodeURIComponent(id), {
+            method: 'DELETE'
+          });
+        }
+      };
+
+      /* ========================================================================
+         2. Application State
+         ======================================================================== */
+      const state = {
+        authenticated: false,
+        authMode: 'login',
+        user: { username: 'Пользователь' },
+        notes: [],
+        availableTags: [],
+        activeNoteId: null,
+        searchQuery: '',
+        selectedTags: [],
+        sortBy: 'updated_desc',
+        searchParamsOpen: false,
+        editorMode: 'edit',
+        autosave: true,
+        theme: 'light',
+        fontFamily: 'sans',
+        fontSize: 15,
+        contextMenuNoteId: null,
+        renamingNoteId: null,
+        autosaveTimer: null,
+        searchTimer: null,
+        toastTimer: null
+      };
+
+      const FONT_MAP = {
+        sans: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        serif: "Georgia, 'Times New Roman', serif",
+        mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+      };
+
+      /* ========================================================================
+         3. DOM References
+         ======================================================================== */
+      const dom = {
+        appShell: document.getElementById('appShell'),
+        authTabs: document.getElementById('authTabs'),
+        tabLogin: document.getElementById('tabLogin'),
+        tabRegister: document.getElementById('tabRegister'),
+        authForm: document.getElementById('authForm'),
+        authUsername: document.getElementById('authUsername'),
+        authPassword: document.getElementById('authPassword'),
+        authConfirmPassword: document.getElementById('authConfirmPassword'),
+        confirmPasswordWrap: document.getElementById('confirmPasswordWrap'),
+        authError: document.getElementById('authError'),
+        authSubmitBtn: document.getElementById('authSubmitBtn'),
+
+        searchInput: document.getElementById('searchInput'),
+        searchClearBtn: document.getElementById('searchClearBtn'),
+        activeTagsBar: document.getElementById('activeTagsBar'),
+        searchParamsToggle: document.getElementById('searchParamsToggle'),
+        searchParamsBadge: document.getElementById('searchParamsBadge'),
+        searchParamsBody: document.getElementById('searchParamsBody'),
+        sortSelect: document.getElementById('sortSelect'),
+        resetTagsBtn: document.getElementById('resetTagsBtn'),
+        tagFilterList: document.getElementById('tagFilterList'),
+
+        notesCount: document.getElementById('notesCount'),
+        notesList: document.getElementById('notesList'),
+        addMenuWrap: document.getElementById('addMenuWrap'),
+        addNoteTrigger: document.getElementById('addNoteTrigger'),
+        btnCreateNote: document.getElementById('btnCreateNote'),
+        btnImportMd: document.getElementById('btnImportMd'),
+        mdFileInput: document.getElementById('mdFileInput'),
+
+        settingsClip: document.getElementById('settingsClip'),
+        settingsBackdrop: document.getElementById('settingsBackdrop'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        darkThemeToggle: document.getElementById('darkThemeToggle'),
+        autosaveToggle: document.getElementById('autosaveToggle'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        openDeleteAccountBtn: document.getElementById('openDeleteAccountBtn'),
+        sidebarUsername: document.getElementById('sidebarUsername'),
+        gearBtn: document.getElementById('gearBtn'),
+
+        emptyState: document.getElementById('emptyState'),
+        editorView: document.getElementById('editorView'),
+        mobileBackBtn: document.getElementById('mobileBackBtn'),
+        editorTitleInput: document.getElementById('editorTitleInput'),
+        editorDatesText: document.getElementById('editorDatesText'),
+        editorStatsText: document.getElementById('editorStatsText'),
+        editorTagsRow: document.getElementById('editorTagsRow'),
+        saveStatus: document.getElementById('saveStatus'),
+        manualSaveBtn: document.getElementById('manualSaveBtn'),
+        btnModeEdit: document.getElementById('btnModeEdit'),
+        btnModePreview: document.getElementById('btnModePreview'),
+        editorToolbar: document.getElementById('editorToolbar'),
+        fontFamilySelect: document.getElementById('fontFamilySelect'),
+        fontSizeDecBtn: document.getElementById('fontSizeDecBtn'),
+        fontSizeIncBtn: document.getElementById('fontSizeIncBtn'),
+        fontSizeLabel: document.getElementById('fontSizeLabel'),
+        editorTextarea: document.getElementById('editorTextarea'),
+        markdownPreview: document.getElementById('markdownPreview'),
+
+        noteContextMenu: document.getElementById('noteContextMenu'),
+        ctxRenameBtn: document.getElementById('ctxRenameBtn'),
+        ctxDownloadBtn: document.getElementById('ctxDownloadBtn'),
+        ctxDeleteBtn: document.getElementById('ctxDeleteBtn'),
+
+        deleteAccountModal: document.getElementById('deleteAccountModal'),
+        closeDeleteModalBtn: document.getElementById('closeDeleteModalBtn'),
+        cancelDeleteAccountBtn: document.getElementById('cancelDeleteAccountBtn'),
+        confirmDeleteAccountBtn: document.getElementById('confirmDeleteAccountBtn'),
+        deleteAccountPassword: document.getElementById('deleteAccountPassword'),
+
+        toast: document.getElementById('toast')
+      };
+
+      /* ========================================================================
+         4. Utility Helpers
+         ======================================================================== */
+      function showToast(message) {
+        dom.toast.textContent = message;
+        dom.toast.classList.add('is-visible');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () {
+          dom.toast.classList.remove('is-visible');
+        }, 2500);
+      }
+
+      function formatDate(iso, includeTime) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '—';
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        if (!includeTime) return dd + '.' + mm + '.' + yyyy;
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return hh + ':' + min + ' ' + dd + '.' + mm + '.' + yyyy;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getActiveNote() {
+        return state.notes.find(function (n) {
+          return String(n.id) === String(state.activeNoteId);
+        }) || null;
+      }
+
+      function saveUsername(username) {
+        try {
+          if (username) localStorage.setItem('smartnotes_username', username);
+          else localStorage.removeItem('smartnotes_username');
+        } catch (e) {}
+      }
+
+      function loadSavedUsername() {
+        try {
+          return localStorage.getItem('smartnotes_username') || 'Пользователь';
+        } catch (e) {
+          return 'Пользователь';
+        }
+      }
+
+      function loadPreferences() {
+        try {
+          const savedTheme = localStorage.getItem('smartnotes_theme');
+          if (savedTheme === 'dark' || savedTheme === 'light') state.theme = savedTheme;
+
+          const savedAutosave = localStorage.getItem('smartnotes_autosave');
+          if (savedAutosave !== null) state.autosave = savedAutosave === 'true';
+
+          const savedFont = localStorage.getItem('smartnotes_font_family');
+          if (savedFont && FONT_MAP[savedFont]) state.fontFamily = savedFont;
+
+          const savedSize = parseInt(localStorage.getItem('smartnotes_font_size'), 10);
+          if (!isNaN(savedSize) && savedSize >= 12 && savedSize <= 24) state.fontSize = savedSize;
+        } catch (e) {}
+
+        applyTheme(state.theme, false);
+        dom.autosaveToggle.checked = state.autosave;
+        applyEditorFont(false);
+      }
+
+      function applyTheme(theme, persist) {
+        state.theme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        dom.darkThemeToggle.checked = theme === 'dark';
+        if (persist !== false) {
+          try { localStorage.setItem('smartnotes_theme', theme); } catch (e) {}
+        }
+      }
+
+      function applyEditorFont(persist) {
+        document.documentElement.style.setProperty('--editor-font-family', FONT_MAP[state.fontFamily] || FONT_MAP.sans);
+        document.documentElement.style.setProperty('--editor-font-size', state.fontSize + 'px');
+        dom.fontFamilySelect.value = state.fontFamily;
+        dom.fontSizeLabel.textContent = state.fontSize + 'px';
+        if (persist !== false) {
+          try {
+            localStorage.setItem('smartnotes_font_family', state.fontFamily);
+            localStorage.setItem('smartnotes_font_size', String(state.fontSize));
+          } catch (e) {}
+        }
+      }
+
+      /* ========================================================================
+         5. Auth Logic & Session Handling
+         ======================================================================== */
+      function setAuthMode(mode) {
+        state.authMode = mode;
+        dom.authError.textContent = '';
+        if (mode === 'register') {
+          dom.authTabs.classList.add('is-register');
+          dom.tabLogin.classList.remove('is-active');
+          dom.tabRegister.classList.add('is-active');
+          dom.confirmPasswordWrap.classList.add('is-open');
+          dom.authSubmitBtn.textContent = 'Создать аккаунт';
+        } else {
+          dom.authTabs.classList.remove('is-register');
+          dom.tabLogin.classList.add('is-active');
+          dom.tabRegister.classList.remove('is-active');
+          dom.confirmPasswordWrap.classList.remove('is-open');
+          dom.authSubmitBtn.textContent = 'Войти';
+        }
+      }
+
+      function resetToAuthScreen(errorMessage) {
+        clearTimeout(state.autosaveTimer);
+        clearTimeout(state.searchTimer);
+        closeSettings();
+        closeContextMenu();
+        closeDeleteAccountModal();
+        state.authenticated = false;
+        state.activeNoteId = null;
+        state.notes = [];
+        state.availableTags = [];
+        state.selectedTags = [];
+        state.searchQuery = '';
+        dom.searchInput.value = '';
+        dom.searchClearBtn.classList.add('hidden');
+        dom.appShell.classList.remove('is-authenticated', 'mobile-editor-open');
+        dom.authError.textContent = errorMessage || '';
+        renderWorkspace();
+      }
+
+      async function handleAuthSubmit(e) {
+        e.preventDefault();
+        dom.authError.textContent = '';
+        const username = dom.authUsername.value.trim();
+        const password = dom.authPassword.value;
+
+        if (!username || !password) {
+          dom.authError.textContent = 'Введите имя пользователя и пароль';
+          return;
+        }
+
+        if (state.authMode === 'register') {
+          const confirm = dom.authConfirmPassword.value;
+          if (password !== confirm) {
+            dom.authError.textContent = 'Пароли не совпадают';
+            return;
+          }
+        }
+
+        dom.authSubmitBtn.disabled = true;
+        try {
+          if (state.authMode === 'register') {
+            await ApiService.register(username, password);
+          } else {
+            await ApiService.login(username, password);
+          }
+
+          state.user = { username: username };
+          saveUsername(username);
+          dom.sidebarUsername.textContent = username;
+          state.authenticated = true;
+          dom.appShell.classList.add('is-authenticated');
+          dom.authPassword.value = '';
+          dom.authConfirmPassword.value = '';
+
+          await loadInitialData();
+        } catch (err) {
+          dom.authError.textContent = err.message || 'Ошибка авторизации';
+        } finally {
+          dom.authSubmitBtn.disabled = false;
+        }
+      }
+
+      async function handleLogout(message) {
+        try {
+          await ApiService.logout();
+        } catch (e) {}
+        saveUsername('');
+        resetToAuthScreen('');
+        if (message) showToast(message);
+      }
+
+      async function restoreSession() {
+        try {
+          const notes = await ApiService.getNotes();
+          const tags = await ApiService.getTags();
+          state.user = { username: loadSavedUsername() };
+          dom.sidebarUsername.textContent = state.user.username;
+          state.authenticated = true;
+          state.notes = notes;
+          syncAvailableTags(tags);
+          dom.appShell.classList.add('is-authenticated');
+          renderTagFilters();
+          renderNotesList();
+          renderWorkspace();
+        } catch (err) {
+          // 401 on initial load simply means user is not logged in yet
+        }
+      }
+
+      /* ========================================================================
+         6. Notes & Tags Loading + Server-side Search
+         ======================================================================== */
+      async function loadInitialData() {
+        try {
+          const results = await Promise.all([
+            ApiService.getNotes(),
+            ApiService.getTags()
+          ]);
+          state.notes = results[0];
+          syncAvailableTags(results[1]);
+          renderTagFilters();
+          renderNotesList();
+          renderWorkspace();
+        } catch (err) {
+          if (err.status !== 401) {
+            showToast(err.message || 'Ошибка загрузки данных');
+          }
+        }
+      }
+
+      async function refreshTagsFromServer() {
+        try {
+          const tags = await ApiService.getTags();
+          syncAvailableTags(tags);
+          renderTagFilters();
+        } catch (e) {}
+      }
+
+      async function runServerSearch() {
+        try {
+          const hasFilter = state.searchQuery.trim() !== '' || state.selectedTags.length > 0 || state.sortBy !== 'updated_desc';
+          const notes = hasFilter
+            ? await ApiService.searchNotes(state.searchQuery.trim(), state.selectedTags, state.sortBy)
+            : await ApiService.getNotes();
+          state.notes = notes;
+          renderNotesList();
+        } catch (err) {
+          if (err.status !== 401) {
+            showToast(err.message || 'Ошибка поиска');
+          }
+        }
+      }
+
+      function scheduleSearch() {
+        clearTimeout(state.searchTimer);
+        state.searchTimer = setTimeout(function () {
+          runServerSearch();
+        }, 220);
+      }
+
+      function syncAvailableTags(serverTags) {
+        const set = new Set(Array.isArray(serverTags) ? serverTags : []);
+        state.notes.forEach(function (n) {
+          if (Array.isArray(n.tags)) {
+            n.tags.forEach(function (t) { set.add(t); });
+          }
+        });
+        state.availableTags = Array.from(set).sort(function (a, b) {
+          return a.localeCompare(b, 'ru');
+        });
+        state.selectedTags = state.selectedTags.filter(function (t) { return set.has(t); });
+      }
+
+      function toggleTagFilter(tag) {
+        const idx = state.selectedTags.indexOf(tag);
+        if (idx === -1) {
+          state.selectedTags.push(tag);
+        } else {
+          state.selectedTags.splice(idx, 1);
+        }
+        renderTagFilters();
+        renderEditorTags();
+        runServerSearch();
+      }
+
+      function resetTagFilters() {
+        state.selectedTags = [];
+        renderTagFilters();
+        renderEditorTags();
+        runServerSearch();
+      }
+
+      function renderTagFilters() {
+        const activeCount = state.selectedTags.length;
+
+        if (activeCount > 0) {
+          dom.searchParamsBadge.textContent = String(activeCount);
+          dom.searchParamsBadge.classList.remove('hidden');
+          dom.resetTagsBtn.classList.remove('hidden');
+        } else {
+          dom.searchParamsBadge.classList.add('hidden');
+          dom.resetTagsBtn.classList.add('hidden');
+        }
+
+        if (!state.searchParamsOpen && activeCount > 0) {
+          dom.activeTagsBar.innerHTML = '';
+          state.selectedTags.forEach(function (tag) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'active-tag-chip';
+            btn.innerHTML = '<span>#' + escapeHtml(tag) + '</span><span class="active-tag-chip-remove">&times;</span>';
+            btn.addEventListener('click', function () {
+              toggleTagFilter(tag);
+            });
+            dom.activeTagsBar.appendChild(btn);
+          });
+          dom.activeTagsBar.classList.remove('hidden');
+        } else {
+          dom.activeTagsBar.classList.add('hidden');
+        }
+
+        dom.tagFilterList.innerHTML = '';
+        if (state.availableTags.length === 0) {
+          const empty = document.createElement('span');
+          empty.className = 'search-tags-empty';
+          empty.textContent = 'Тегов пока нет';
+          dom.tagFilterList.appendChild(empty);
+          return;
+        }
+
+        state.availableTags.forEach(function (tag) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'tag-chip' + (state.selectedTags.includes(tag) ? ' is-active' : '');
+          chip.textContent = '#' + tag;
+          chip.addEventListener('click', function () {
+            toggleTagFilter(tag);
+          });
+          dom.tagFilterList.appendChild(chip);
+        });
+      }
+
+      function renderNotesList() {
+        dom.notesCount.textContent = String(state.notes.length);
+        dom.notesList.innerHTML = '';
+
+        if (state.notes.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'notes-empty-search';
+          empty.textContent = (state.searchQuery || state.selectedTags.length)
+            ? 'Заметки по заданному фильтру не найдены'
+            : 'Заметок пока нет';
+          dom.notesList.appendChild(empty);
+          return;
+        }
+
+        state.notes.forEach(function (note) {
+          const isActive = String(note.id) === String(state.activeNoteId);
+          const isMenuOpen = String(note.id) === String(state.contextMenuNoteId);
+          const isRenaming = String(note.id) === String(state.renamingNoteId);
+
+          const item = document.createElement('div');
+          item.className = 'note-item' + (isActive ? ' is-active' : '') + (isMenuOpen ? ' menu-open' : '');
+          item.dataset.id = note.id;
+
+          const iconSvg =
+            '<svg class="note-doc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>' +
+              '<polyline points="14 2 14 8 20 8"></polyline>' +
+              '<line x1="16" y1="13" x2="8" y2="13"></line>' +
+              '<line x1="16" y1="17" x2="8" y2="17"></line>' +
+            '</svg>';
+          item.insertAdjacentHTML('beforeend', iconSvg);
+
+          const info = document.createElement('div');
+          info.className = 'note-info';
+
+          if (isRenaming) {
+            const renameInput = document.createElement('input');
+            renameInput.type = 'text';
+            renameInput.className = 'note-rename-input';
+            renameInput.value = note.title || '';
+            renameInput.addEventListener('click', function (ev) { ev.stopPropagation(); });
+            renameInput.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter') {
+                ev.preventDefault();
+                commitInlineRename(note.id, renameInput.value);
+              } else if (ev.key === 'Escape') {
+                state.renamingNoteId = null;
+                renderNotesList();
+              }
+            });
+            renameInput.addEventListener('blur', function () {
+              commitInlineRename(note.id, renameInput.value);
+            });
+            info.appendChild(renameInput);
+            setTimeout(function () {
+              renameInput.focus();
+              renameInput.select();
+            }, 0);
+          } else {
+            const titleEl = document.createElement('div');
+            titleEl.className = 'note-title';
+            titleEl.textContent = note.title || 'Без названия';
+            info.appendChild(titleEl);
+          }
+
+          const datesEl = document.createElement('div');
+          datesEl.className = 'note-dates';
+          datesEl.textContent = 'Создано: ' + formatDate(note.createdAt, false) + ' | Изменено: ' + formatDate(note.updatedAt, true);
+          info.appendChild(datesEl);
+
+          if (Array.isArray(note.tags) && note.tags.length > 0) {
+            const tagsRow = document.createElement('div');
+            tagsRow.className = 'note-tags-row';
+            note.tags.forEach(function (tag) {
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = 'note-tag-pill' + (state.selectedTags.includes(tag) ? ' is-active' : '');
+              pill.textContent = '#' + tag;
+              pill.title = 'Фильтровать по тегу #' + tag;
+              pill.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                toggleTagFilter(tag);
+              });
+              tagsRow.appendChild(pill);
+            });
+            info.appendChild(tagsRow);
+          }
+
+          item.appendChild(info);
+
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'note-more-btn';
+          moreBtn.title = 'Действия';
+          moreBtn.innerHTML =
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">' +
+              '<circle cx="12" cy="5" r="2"></circle>' +
+              '<circle cx="12" cy="12" r="2"></circle>' +
+              '<circle cx="12" cy="19" r="2"></circle>' +
+            '</svg>';
+          moreBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            openContextMenu(note.id, moreBtn);
+          });
+          item.appendChild(moreBtn);
+
+          item.addEventListener('click', function () {
+            if (state.renamingNoteId) return;
+            selectNote(note.id);
+          });
+
+          dom.notesList.appendChild(item);
+        });
+      }
+
+      /* ========================================================================
+         7. Note CRUD, Import (.md), Export (.md), Context Menu
+         ======================================================================== */
+      function selectNote(id) {
+        state.activeNoteId = id;
+        dom.appShell.classList.add('mobile-editor-open');
+        renderNotesList();
+        renderWorkspace();
+      }
+
+      async function createNewNote(title, content) {
+        try {
+          const created = await ApiService.createNote({
+            title: title || ('Note ' + (state.notes.length + 1)),
+            content: content || ''
+          });
+          state.notes.unshift(created);
+          state.activeNoteId = created.id;
+          state.editorMode = 'edit';
+          dom.appShell.classList.add('mobile-editor-open');
+          await refreshTagsFromServer();
+          renderNotesList();
+          renderWorkspace();
+          showToast('Заметка создана');
+        } catch (err) {
+          if (err.status !== 401) {
+            showToast(err.message || 'Ошибка создания заметки');
+          }
+        }
+      }
+
+      function handleImportMdFile(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const content = typeof ev.target.result === 'string' ? ev.target.result : '';
+          const title = file.name.replace(/\.(md|markdown|txt)$/i, '') || 'Импортированная заметка';
+          createNewNote(title, content);
+        };
+        reader.readAsText(file, 'UTF-8');
+        dom.mdFileInput.value = '';
+      }
+
+      async function saveActiveNote(silent) {
+        const note = getActiveNote();
+        if (!note) return;
+        dom.saveStatus.textContent = 'Сохранение...';
+        try {
+          const updated = await ApiService.updateNote(note.id, {
+            title: dom.editorTitleInput.value.trim() || 'Без названия',
+            content: dom.editorTextarea.value
+          });
+          const idx = state.notes.findIndex(function (n) { return String(n.id) === String(note.id); });
+          if (idx !== -1) state.notes[idx] = updated;
+          dom.saveStatus.textContent = 'Сохранено';
+          await refreshTagsFromServer();
+          renderNotesList();
+          renderEditorMeta();
+          renderEditorTags();
+          if (!silent) showToast('Заметка сохранена');
+        } catch (err) {
+          dom.saveStatus.textContent = 'Ошибка сохранения';
+          if (err.status !== 401) {
+            showToast(err.message || 'Не удалось сохранить заметку');
+          }
+        }
+      }
+
+      function scheduleAutosave() {
+        const note = getActiveNote();
+        if (!note) return;
+        note.title = dom.editorTitleInput.value;
+        note.content = dom.editorTextarea.value;
+        updateStats();
+
+        if (!state.autosave) {
+          dom.saveStatus.textContent = 'Не сохранено';
+          return;
+        }
+        dom.saveStatus.textContent = 'Изменено...';
+        clearTimeout(state.autosaveTimer);
+        state.autosaveTimer = setTimeout(function () {
+          saveActiveNote(true);
+        }, 800);
+      }
+
+      async function commitInlineRename(id, newTitle) {
+        state.renamingNoteId = null;
+        const note = state.notes.find(function (n) { return String(n.id) === String(id); });
+        if (!note) {
+          renderNotesList();
+          return;
+        }
+        const trimmed = (newTitle || '').trim() || 'Без названия';
+        try {
+          const updated = await ApiService.updateNote(id, {
+            title: trimmed,
+            content: note.content || ''
+          });
+          const idx = state.notes.findIndex(function (n) { return String(n.id) === String(id); });
+          if (idx !== -1) state.notes[idx] = updated;
+          renderNotesList();
+          if (String(state.activeNoteId) === String(id)) {
+            dom.editorTitleInput.value = updated.title;
+            renderEditorMeta();
+          }
+          showToast('Название изменено');
+        } catch (err) {
+          renderNotesList();
+          if (err.status !== 401) {
+            showToast(err.message || 'Ошибка переименования');
+          }
+        }
+      }
+
+      function downloadNoteAsMd(id) {
+        const note = state.notes.find(function (n) { return String(n.id) === String(id); });
+        if (!note) return;
+        const safeName = (note.title || 'note').replace(/[\\/:*?"<>|]+/g, '_');
+        const blob = new Blob([note.content || ''], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName + '.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Файл ' + safeName + '.md скачан');
+      }
+
+      async function deleteNoteById(id) {
+        try {
+          await ApiService.deleteNote(id);
+          state.notes = state.notes.filter(function (n) { return String(n.id) !== String(id); });
+          if (String(state.activeNoteId) === String(id)) {
+            state.activeNoteId = null;
+            dom.appShell.classList.remove('mobile-editor-open');
+          }
+          await refreshTagsFromServer();
+          renderNotesList();
+          renderWorkspace();
+          showToast('Заметка удалена');
+        } catch (err) {
+          if (err.status !== 401) {
+            showToast(err.message || 'Ошибка удаления');
+          }
+        }
+      }
+
+      function openContextMenu(noteId, anchorEl) {
+        if (String(state.contextMenuNoteId) === String(noteId) && dom.noteContextMenu.classList.contains('is-open')) {
+          closeContextMenu();
+          return;
+        }
+        state.contextMenuNoteId = noteId;
+        const rect = anchorEl.getBoundingClientRect();
+        const menuW = 166;
+        const menuH = 128;
+        let left = rect.right - menuW;
+        let top = rect.bottom + 6;
+        if (left < 10) left = 10;
+        if (top + menuH > window.innerHeight - 10) top = rect.top - menuH - 6;
+
+        dom.noteContextMenu.style.left = left + 'px';
+        dom.noteContextMenu.style.top = top + 'px';
+        dom.noteContextMenu.classList.add('is-open');
+        renderNotesList();
+      }
+
+      function closeContextMenu() {
+        if (!state.contextMenuNoteId) return;
+        state.contextMenuNoteId = null;
+        dom.noteContextMenu.classList.remove('is-open');
+        renderNotesList();
+      }
+
+      /* ========================================================================
+         8. Workspace, Editor, Markdown Toolbar (No Placeholders) & Preview
+         ======================================================================== */
+      function renderWorkspace() {
+        const note = getActiveNote();
+        if (!note) {
+          dom.emptyState.classList.remove('hidden');
+          dom.editorView.classList.add('hidden');
+          return;
+        }
+        dom.emptyState.classList.add('hidden');
+        dom.editorView.classList.remove('hidden');
+
+        dom.editorTitleInput.value = note.title || '';
+        dom.editorTextarea.value = note.content || '';
+        dom.saveStatus.textContent = 'Сохранено';
+
+        renderEditorMeta();
+        renderEditorTags();
+        updateStats();
+        setEditorMode(state.editorMode);
+      }
+
+      function renderEditorMeta() {
+        const note = getActiveNote();
+        if (!note) return;
+        dom.editorDatesText.textContent =
+          'Создано: ' + formatDate(note.createdAt, false) + ' | Изменено: ' + formatDate(note.updatedAt, true);
+      }
+
+      function renderEditorTags() {
+        const note = getActiveNote();
+        dom.editorTagsRow.innerHTML = '';
+        if (!note || !Array.isArray(note.tags) || note.tags.length === 0) {
+          dom.editorTagsRow.classList.add('hidden');
+          return;
+        }
+        note.tags.forEach(function (tag) {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'note-tag-pill' + (state.selectedTags.includes(tag) ? ' is-active' : '');
+          pill.textContent = '#' + tag;
+          pill.title = 'Фильтровать по тегу #' + tag;
+          pill.addEventListener('click', function () {
+            toggleTagFilter(tag);
+          });
+          dom.editorTagsRow.appendChild(pill);
+        });
+        dom.editorTagsRow.classList.remove('hidden');
+      }
+
+      function updateStats() {
+        const text = dom.editorTextarea.value || '';
+        const trimmed = text.trim();
+        const words = trimmed ? trimmed.split(/\s+/).length : 0;
+        dom.editorStatsText.textContent = words + ' слов, ' + text.length + ' симв.';
+      }
+
+      function setEditorMode(mode) {
+        state.editorMode = mode;
+        if (mode === 'preview') {
+          dom.btnModeEdit.classList.remove('is-active');
+          dom.btnModePreview.classList.add('is-active');
+          dom.editorToolbar.classList.add('hidden');
+          dom.editorTextarea.classList.add('hidden');
+          dom.markdownPreview.classList.remove('hidden');
+          renderMarkdownPreview();
+        } else {
+          dom.btnModeEdit.classList.add('is-active');
+          dom.btnModePreview.classList.remove('is-active');
+          dom.editorToolbar.classList.remove('hidden');
+          dom.editorTextarea.classList.remove('hidden');
+          dom.markdownPreview.classList.add('hidden');
+        }
+      }
+
+      function applyMarkdownAction(action) {
+        const ta = dom.editorTextarea;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const val = ta.value;
+        const selected = val.slice(start, end);
+        const bt = '\u0060';
+        const bt3 = '\u0060\u0060\u0060';
+
+        // Toggle wrap/unwrap for inline markers without any placeholder text
+        function toggleWrap(before, after) {
+          if (selected.length > 0) {
+            const hasOutside =
+              val.slice(start - before.length, start) === before &&
+              val.slice(end, end + after.length) === after;
+
+            if (hasOutside) {
+              ta.value = val.slice(0, start - before.length) + selected + val.slice(end + after.length);
+              ta.focus();
+              ta.setSelectionRange(start - before.length, end - before.length);
+              return;
+            }
+
+            if (selected.startsWith(before) && selected.endsWith(after) && selected.length >= before.length + after.length) {
+              const unwrapped = selected.slice(before.length, selected.length - after.length);
+              ta.value = val.slice(0, start) + unwrapped + val.slice(end);
+              ta.focus();
+              ta.setSelectionRange(start, start + unwrapped.length);
+              return;
+            }
+
+            ta.value = val.slice(0, start) + before + selected + after + val.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start + before.length, start + before.length + selected.length);
+          } else {
+            ta.value = val.slice(0, start) + before + after + val.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start + before.length, start + before.length);
+          }
+        }
+
+        // Insert line prefix without placeholder text
+        function prefixLine(prefix) {
+          if (selected.length > 0) {
+            const lines = selected.split('\n').map(function (l) {
+              return l.startsWith(prefix) ? l.slice(prefix.length) : (prefix + l);
+            }).join('\n');
+            ta.value = val.slice(0, start) + lines + val.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start, start + lines.length);
+          } else {
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const currentLine = val.slice(lineStart);
+            if (currentLine.startsWith(prefix)) {
+              ta.value = val.slice(0, lineStart) + currentLine.slice(prefix.length);
+              const nextPos = Math.max(lineStart, start - prefix.length);
+              ta.focus();
+              ta.setSelectionRange(nextPos, nextPos);
+            } else {
+              ta.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+              const nextPos = start + prefix.length;
+              ta.focus();
+              ta.setSelectionRange(nextPos, nextPos);
+            }
+          }
+        }
+
+        switch (action) {
+          case 'h1':
+            prefixLine('# ');
+            break;
+          case 'h2':
+            prefixLine('## ');
+            break;
+          case 'h3':
+            prefixLine('### ');
+            break;
+          case 'bold':
+            toggleWrap('**', '**');
+            break;
+          case 'italic':
+            toggleWrap('*', '*');
+            break;
+          case 'strike':
+            toggleWrap('~~', '~~');
+            break;
+          case 'code':
+            toggleWrap(bt, bt);
+            break;
+          case 'ul':
+            prefixLine('- ');
+            break;
+          case 'ol':
+            prefixLine('1. ');
+            break;
+          case 'check':
+            prefixLine('- [ ] ');
+            break;
+          case 'quote':
+            prefixLine('> ');
+            break;
+          case 'codeblock': {
+            const prefix = (start > 0 && val[start - 1] !== '\n') ? '\n' : '';
+            const block = prefix + bt3 + '\n' + selected + '\n' + bt3 + '\n';
+            ta.value = val.slice(0, start) + block + val.slice(end);
+            const cursorPos = start + prefix.length + bt3.length + 1;
+            ta.focus();
+            ta.setSelectionRange(cursorPos, cursorPos + selected.length);
+            break;
+          }
+          case 'link': {
+            if (selected.length > 0) {
+              ta.value = val.slice(0, start) + '[' + selected + ']()' + val.slice(end);
+              const urlPos = start + selected.length + 3;
+              ta.focus();
+              ta.setSelectionRange(urlPos, urlPos);
+            } else {
+              ta.value = val.slice(0, start) + '[]()' + val.slice(end);
+              ta.focus();
+              ta.setSelectionRange(start + 1, start + 1);
+            }
+            break;
+          }
+          case 'image': {
+            if (selected.length > 0) {
+              ta.value = val.slice(0, start) + '![' + selected + ']()' + val.slice(end);
+              const imgUrlPos = start + selected.length + 4;
+              ta.focus();
+              ta.setSelectionRange(imgUrlPos, imgUrlPos);
+            } else {
+              ta.value = val.slice(0, start) + '![]()' + val.slice(end);
+              ta.focus();
+              ta.setSelectionRange(start + 2, start + 2);
+            }
+            break;
+          }
+          case 'table': {
+            const prefix = (start > 0 && val[start - 1] !== '\n') ? '\n' : '';
+            const tpl = prefix + '|  |  |\n| --- | --- |\n|  |  |\n';
+            ta.value = val.slice(0, start) + tpl + val.slice(end);
+            const cellPos = start + prefix.length + 2;
+            ta.focus();
+            ta.setSelectionRange(cellPos, cellPos);
+            break;
+          }
+          case 'hr': {
+            const prefix = (start > 0 && val[start - 1] !== '\n') ? '\n' : '';
+            const hrText = prefix + '---\n';
+            ta.value = val.slice(0, start) + hrText + val.slice(end);
+            const nextPos = start + hrText.length;
+            ta.focus();
+            ta.setSelectionRange(nextPos, nextPos);
+            break;
+          }
+          default:
+            return;
+        }
+
+        scheduleAutosave();
+      }
+
+      function renderInlineMarkdown(text) {
+        const bt = '\u0060';
+        const codeRe = new RegExp(bt + '([^' + bt + ']+)' + bt, 'g');
+        let s = escapeHtml(text);
+        s = s.replace(codeRe, '<code>$1</code>');
+        s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />');
+        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+        s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        return s;
+      }
+
+      function renderMarkdownPreview() {
+        const raw = dom.editorTextarea.value || '';
+        const lines = raw.split('\n');
+        const bt3 = '\u0060\u0060\u0060';
+        let html = '';
+        let inCode = false;
+        let codeBuf = [];
+        let inUl = false;
+        let inOl = false;
+        let checkboxIndex = 0;
+
+        function closeLists() {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+
+          if (line.trim().startsWith(bt3)) {
+            closeLists();
+            if (!inCode) {
+              inCode = true;
+              codeBuf = [];
+            } else {
+              html += '<pre><code>' + escapeHtml(codeBuf.join('\n')) + '</code></pre>';
+              inCode = false;
+            }
+            continue;
+          }
+          if (inCode) {
+            codeBuf.push(line);
+            continue;
+          }
+
+          if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+            closeLists();
+            const headers = line.trim().replace(/^\||\|$/g, '').split('|');
+            html += '<table><thead><tr>';
+            headers.forEach(function (h) { html += '<th>' + renderInlineMarkdown(h.trim()) + '</th>'; });
+            html += '</tr></thead><tbody>';
+            i += 2;
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+              const cells = lines[i].trim().replace(/^\||\|$/g, '').split('|');
+              html += '<tr>';
+              cells.forEach(function (c) { html += '<td>' + renderInlineMarkdown(c.trim()) + '</td>'; });
+              html += '</tr>';
+              i++;
+            }
+            html += '</tbody></table>';
+            i--;
+            continue;
+          }
+
+          const hMatch = line.match(/^(#{1,6})\s+(.+)$/);
+          if (hMatch) {
+            closeLists();
+            const lvl = hMatch[1].length;
+            html += '<h' + lvl + '>' + renderInlineMarkdown(hMatch[2]) + '</h' + lvl + '>';
+            continue;
+          }
+
+          if (/^\s*(---|___|\*\*\*)\s*$/.test(line)) {
+            closeLists();
+            html += '<hr />';
+            continue;
+          }
+
+          if (/^\s*>\s?/.test(line)) {
+            closeLists();
+            html += '<blockquote>' + renderInlineMarkdown(line.replace(/^\s*>\s?/, '')) + '</blockquote>';
+            continue;
+          }
+
+          const chkMatch = line.match(/^\s*[-*]\s+\[([ xX])\]\s*(.*)$/);
+          if (chkMatch) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            const checked = chkMatch[1].toLowerCase() === 'x';
+            html +=
+              '<li class="preview-checklist-item' + (checked ? ' is-checked' : '') + '">' +
+                '<input type="checkbox" data-check-idx="' + checkboxIndex + '"' + (checked ? ' checked' : '') + ' />' +
+                '<span>' + renderInlineMarkdown(chkMatch[2]) + '</span>' +
+              '</li>';
+            checkboxIndex++;
+            continue;
+          }
+
+          const ulMatch = line.match(/^\s*[-*+]\s+(.+)$/);
+          if (ulMatch) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += '<li>' + renderInlineMarkdown(ulMatch[1]) + '</li>';
+            continue;
+          }
+
+          const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+          if (olMatch) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += '<li>' + renderInlineMarkdown(olMatch[1]) + '</li>';
+            continue;
+          }
+
+          closeLists();
+          if (line.trim() === '') {
+            continue;
+          }
+          html += '<p>' + renderInlineMarkdown(line) + '</p>';
+        }
+
+        if (inCode) {
+          html += '<pre><code>' + escapeHtml(codeBuf.join('\n')) + '</code></pre>';
+        }
+        closeLists();
+
+        dom.markdownPreview.innerHTML = html || '<p style="color:var(--text-muted)">Пустая заметка</p>';
+      }
+
+      /* ========================================================================
+         9. Settings Drawer & Delete Account Modal
+         ======================================================================== */
+      function toggleSettings() {
+        const isOpen = dom.settingsClip.classList.toggle('is-open');
+        dom.gearBtn.classList.toggle('is-active', isOpen);
+      }
+
+      function closeSettings() {
+        dom.settingsClip.classList.remove('is-open');
+        dom.gearBtn.classList.remove('is-active');
+      }
+
+      function openDeleteAccountModal() {
+        dom.deleteAccountPassword.value = '';
+        dom.confirmDeleteAccountBtn.disabled = true;
+        dom.deleteAccountModal.classList.add('is-open');
+        setTimeout(function () { dom.deleteAccountPassword.focus(); }, 100);
+      }
+
+      function closeDeleteAccountModal() {
+        dom.deleteAccountModal.classList.remove('is-open');
+      }
+
+      /* ========================================================================
+         10. Event Listeners
+         ======================================================================== */
+      dom.tabLogin.addEventListener('click', function () { setAuthMode('login'); });
+      dom.tabRegister.addEventListener('click', function () { setAuthMode('register'); });
+      dom.authForm.addEventListener('submit', handleAuthSubmit);
+
+      dom.searchInput.addEventListener('input', function () {
+        state.searchQuery = dom.searchInput.value;
+        dom.searchClearBtn.classList.toggle('hidden', !state.searchQuery);
+        scheduleSearch();
+      });
+
+      dom.searchClearBtn.addEventListener('click', function () {
+        state.searchQuery = '';
+        dom.searchInput.value = '';
+        dom.searchClearBtn.classList.add('hidden');
+        runServerSearch();
+        dom.searchInput.focus();
+      });
+
+      dom.searchParamsToggle.addEventListener('click', function () {
+        state.searchParamsOpen = !state.searchParamsOpen;
+        dom.searchParamsToggle.classList.toggle('is-open', state.searchParamsOpen);
+        dom.searchParamsBody.classList.toggle('is-open', state.searchParamsOpen);
+        renderTagFilters();
+      });
+
+      dom.sortSelect.addEventListener('change', function () {
+        state.sortBy = dom.sortSelect.value;
+        runServerSearch();
+      });
+
+      dom.resetTagsBtn.addEventListener('click', resetTagFilters);
+
+      dom.addNoteTrigger.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        dom.addMenuWrap.classList.toggle('is-open');
+      });
+
+      dom.btnCreateNote.addEventListener('click', function () {
+        dom.addMenuWrap.classList.remove('is-open');
+        createNewNote();
+      });
+
+      dom.btnImportMd.addEventListener('click', function () {
+        dom.addMenuWrap.classList.remove('is-open');
+        dom.mdFileInput.click();
+      });
+
+      dom.mdFileInput.addEventListener('change', handleImportMdFile);
+
+      dom.gearBtn.addEventListener('click', toggleSettings);
+      dom.closeSettingsBtn.addEventListener('click', closeSettings);
+      dom.settingsBackdrop.addEventListener('click', closeSettings);
+
+      dom.darkThemeToggle.addEventListener('change', function () {
+        applyTheme(dom.darkThemeToggle.checked ? 'dark' : 'light', true);
+      });
+
+      dom.autosaveToggle.addEventListener('change', function () {
+        state.autosave = dom.autosaveToggle.checked;
+        try { localStorage.setItem('smartnotes_autosave', String(state.autosave)); } catch (e) {}
+        showToast(state.autosave ? 'Автосохранение включено' : 'Автосохранение выключено');
+      });
+
+      dom.logoutBtn.addEventListener('click', function () {
+        handleLogout('Вы вышли из аккаунта');
+      });
+
+      dom.openDeleteAccountBtn.addEventListener('click', openDeleteAccountModal);
+      dom.closeDeleteModalBtn.addEventListener('click', closeDeleteAccountModal);
+      dom.cancelDeleteAccountBtn.addEventListener('click', closeDeleteAccountModal);
+
+      dom.deleteAccountPassword.addEventListener('input', function () {
+        dom.confirmDeleteAccountBtn.disabled = dom.deleteAccountPassword.value.trim().length === 0;
+      });
+
+      dom.confirmDeleteAccountBtn.addEventListener('click', async function () {
+        try {
+          await ApiService.deleteAccount(dom.deleteAccountPassword.value);
+          saveUsername('');
+          resetToAuthScreen('');
+          showToast('Аккаунт удалён');
+        } catch (err) {
+          if (err.status !== 401) {
+            showToast(err.message || 'Ошибка удаления аккаунта');
+          }
+        }
+      });
+
+      dom.ctxRenameBtn.addEventListener('click', function () {
+        const id = state.contextMenuNoteId;
+        closeContextMenu();
+        if (!id) return;
+        state.renamingNoteId = id;
+        renderNotesList();
+      });
+
+      dom.ctxDownloadBtn.addEventListener('click', function () {
+        const id = state.contextMenuNoteId;
+        closeContextMenu();
+        if (id) downloadNoteAsMd(id);
+      });
+
+      dom.ctxDeleteBtn.addEventListener('click', function () {
+        const id = state.contextMenuNoteId;
+        closeContextMenu();
+        if (id) deleteNoteById(id);
+      });
+
+      dom.mobileBackBtn.addEventListener('click', function () {
+        dom.appShell.classList.remove('mobile-editor-open');
+      });
+
+      dom.editorTitleInput.addEventListener('input', scheduleAutosave);
+      dom.editorTextarea.addEventListener('input', scheduleAutosave);
+      dom.manualSaveBtn.addEventListener('click', function () { saveActiveNote(false); });
+      dom.btnModeEdit.addEventListener('click', function () { setEditorMode('edit'); });
+      dom.btnModePreview.addEventListener('click', function () { setEditorMode('preview'); });
+
+      dom.fontFamilySelect.addEventListener('change', function () {
+        state.fontFamily = dom.fontFamilySelect.value;
+        applyEditorFont(true);
+      });
+
+      dom.fontSizeDecBtn.addEventListener('click', function () {
+        if (state.fontSize > 12) {
+          state.fontSize -= 1;
+          applyEditorFont(true);
+        }
+      });
+
+      dom.fontSizeIncBtn.addEventListener('click', function () {
+        if (state.fontSize < 24) {
+          state.fontSize += 1;
+          applyEditorFont(true);
+        }
+      });
+
+      dom.editorToolbar.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('[data-md]');
+        if (!btn) return;
+        applyMarkdownAction(btn.getAttribute('data-md'));
+      });
+
+      dom.editorTextarea.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Tab') {
+          ev.preventDefault();
+          const start = dom.editorTextarea.selectionStart;
+          const end = dom.editorTextarea.selectionEnd;
+          dom.editorTextarea.value =
+            dom.editorTextarea.value.slice(0, start) + '  ' + dom.editorTextarea.value.slice(end);
+          dom.editorTextarea.setSelectionRange(start + 2, start + 2);
+          scheduleAutosave();
+          return;
+        }
+        if (ev.ctrlKey || ev.metaKey) {
+          const key = ev.key.toLowerCase();
+          if (key === 'b') { ev.preventDefault(); applyMarkdownAction('bold'); }
+          else if (key === 'i') { ev.preventDefault(); applyMarkdownAction('italic'); }
+          else if (key === 'k') { ev.preventDefault(); applyMarkdownAction('link'); }
+          else if (key === 's') { ev.preventDefault(); saveActiveNote(false); }
+        }
+      });
+
+      dom.markdownPreview.addEventListener('change', function (ev) {
+        if (!ev.target.matches('input[type="checkbox"][data-check-idx]')) return;
+        const targetIdx = parseInt(ev.target.getAttribute('data-check-idx'), 10);
+        const lines = dom.editorTextarea.value.split('\n');
+        let currentIdx = 0;
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(/^(\s*[-*]\s+\[)([ xX])(\]\s*.*)$/);
+          if (m) {
+            if (currentIdx === targetIdx) {
+              lines[i] = m[1] + (ev.target.checked ? 'x' : ' ') + m[3];
+              break;
+            }
+            currentIdx++;
+          }
+        }
+        dom.editorTextarea.value = lines.join('\n');
+        scheduleAutosave();
+        renderMarkdownPreview();
+      });
+
+      document.addEventListener('click', function (ev) {
+        if (!dom.noteContextMenu.contains(ev.target)) {
+          closeContextMenu();
+        }
+        if (!dom.addMenuWrap.contains(ev.target)) {
+          dom.addMenuWrap.classList.remove('is-open');
+        }
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          closeContextMenu();
+          closeDeleteAccountModal();
+          dom.addMenuWrap.classList.remove('is-open');
+        }
+      });
+
+      // Init
+      loadPreferences();
+      restoreSession();
+    })();
+  </script>
+</body>
+</html>

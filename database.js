@@ -111,20 +111,43 @@ async function SaveNote(user_id, title, content, tags_name ) { //Сохраня�
 }
 }
 
-async function NoteDelete(file_id) { //Удаляет файл и его теги
-    const query = `
-    DELETE FROM files
-    WHERE files_id = $1
-    `
+async function NoteDelete(user_id, file_id) {
+    const CheckQuery = `
+        SELECT user_id FROM files
+        WHERE files_id = $1;
+    `;
 
-    const result = await pool.query(query, [file_id])
+    const CheckResult = await pool.query(CheckQuery, [file_id]);
+    const fileuserID = CheckResult.rows[0]?.user_id;
+
+    if (fileuserID !== user_id) {
+        throw new Error('Заметка не найдена');
+    }
+
+    const query = `
+        DELETE FROM files
+        WHERE files_id = $1;
+    `;
+
+    await pool.query(query, [file_id]);
 }
 
-async function UpdateNote(files_id, title, content, tags_name) { //Изменяет теги файла
+async function UpdateNote(user_id, files_id, title, content, tags_name) { //Изменяет теги файла
 
     const update = await pool.connect();
     try {
     await update.query('BEGIN');
+
+    const CheckQuery = `
+    SELECT user_id FROM files
+    WHERE files_id = $1
+    `
+
+    const CheckResult = await update.query(CheckQuery, [files_id]);
+    const fileuserID = CheckResult.rows[0]?.user_id;
+    if (fileuserID !== user_id) {
+    throw new Error('Заметка не найдена');
+    }
 
     const DeleteQuery = `
     DELETE FROM tags_to_files
