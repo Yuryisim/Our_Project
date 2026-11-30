@@ -1,64 +1,243 @@
 'use strict';
 const express = require("express");
-const fs = require("node:fs/promises");
-const path = require("node:path")
-const { marked } = require("marked");
-const {mountTags} = require("./tags-plugin");
+const session = require("express-session");
+
+const database = require("./database");
+const { TagParser } = require("./tagParser");
 
 const app = express();
+const tagParser = new TagParser();
 const PORT = 3000;
-const DOCS_DIR = path.resolve(__dirname,"docs");
-
-function isValidName (name)
-{
-    return typeof name === "string" && /^[a-zA-Z0-9_-]+$/.test(name)
-}
-function getDocPath (name)
-{
-    return path.join(DOCS_DIR, `${name}.md`);
-}
 
 app.use(express.json());
 
-app.get("/api/docs", async (req,res) =>
-{
-    try 
-    {
-        const files = await fs.readdir(DOCS_DIR);
+app.use(express.urlencoded({extended: true}));
 
-        const documents = files
-            .filter((file) => file.endsWith(".md"))
-            .map((file) => path.basename(file,".md"))
-
-        res.json({documents});
+app.use(session({
+    name: "connect.sid",
+    secret: process.env.SESSION_SECRET || "25yuqw674008er!%",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite:"lax",
+        maxAge: 1000*60*60
     }
-    catch (error)
+}));
+
+app.use((req, res, next) => {
+    console.log("Запрос:", req.method, req.url);
+    console.log("User ID в сессии:", req.session?.user?.user_id);
+    next();
+});
+
+async function isAuthenticated(req, res, next)
+{
+    console.log("Запрос:", req.method, req.originalUrl);
+    console.log("ID при проверке:", req.sessionID);
+    console.log("User ID:", req.session?.user_id);
+
+    if(req.session && req.session.user){
+        console.log("Go next");
+        return next();
+    }
+
+    return res.status(401).json({error: "You are not authorized"});
+}
+
+function isValidName (name)
+{
+    return typeof name == "string" && name.trim().length > 0 && name.length <=200;
+}
+
+app.post("/api/register",  async (req,res) => {
+    try
+    {
+        const { username, password } = req.body;
+        if (!username || !password){
+            return res.status(400).json({error: "Username and password are required"});
+        }
+
+        const user_id = await database.SignUp(username, password);
+
+        const user = {
+            user_id: user_id
+        }
+
+        req.session.user = user;
+        
+        req.session.save((err) => {
+            if(err){
+                console.error(err);
+                return res.status(500).json({error: "Session save failed"});
+            }
+            res.status(201).json({
+                message: "Registration successful",
+                user: user
+            });
+        });
+    }
+    catch(error)
     {
         console.error(error);
-        res.status(500).json({error: "Cannot read file"});
+        res.status(500).json({error: "Registration failed"});
     }
 });
 
-app.post("/api/docs",async (req, res) => // POST - Create - создание документа
-{
-    const {name, markdown} = req.body;
-
-    if(!name || !isValidName(name)) 
-    {
-        return res.status(400).json({error: "ERROR_incorrect_name_document"});
-    }
-    if(typeof markdown !== "string")
-    {
-        return res.status(400).json({error: "Markdown must be a string"});
-    }
-
-    const filepath = getDocPath(name);
-
+app.post("/api/login", async (req, res) => {
     try
     {
-        await fs.writeFile(filepath,markdown,{encoding: "utf8", flag: "wx"});
+        const { username, password } = req.body;
+        if (!username || !password){
+            return res.status(400).json({error: "Username and password are required"});
+        }
 
-        res.status(201).json({message: "Document created", name});
+        const user_id = await database.Verification(username, password);
+
+        if (!user_id){
+            return res.status(401).json({error: "incorrect username or password"});
+        }
+
+        const user = {
+            user_id: user_id
+        }
+
+        req.session.user = user;
+        req.session.save((err) => {
+            if(err){
+                console.error("Ошибка соханения сессии", err);
+                return res.status(500).json({error: "Session save failed"});
+            }
+
+            console.log("Сессия сохранена:", req.session);
+
+            return res.status(200).json({
+                message: "Login successful",
+                user: user
+            });
+        });
+      
+    }
+     catch(error)
+    {
+        console.error(error);
+        res.status(500).json({error: "Login failed"});
+    }
+});
+
+app.post("/api/logout", async (req, res) =>{
+    req.session.destroy((error) => {
+        if (error){
+            console.error(error);
+            return res.status(500).json({error: "Cannot logout"});
+        }
+
+        res.clearCookie("connect.sid");
+        return res.status(200).json({message: "Logout successful"});
+    });
+});
+
+app.delete("/api/account", isAuthenticated, async (req, res) => {
+    try {
+        const user_id = req.session.user.user_id;
+
+        await database.UserDelete(user_id);
+
+        req.session.destroy((error) => {
+            if (error) {
+                console.error(error);
+                return res.status(500).json({
+                    error: "Account deleted, but session could not be destroyed"
+                });
+            }
+
+            res.clearCookie("connect.sid");
+
+            return res.status(200).json({
+                message: "Account deleted successfully"
+            });
+        });
+    }
+    catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            error: "Cannot delete account"
+        });
+    }
+});
+
+app.get("/api/tags", isAuthenticated, async (req, res) => { // получение всех уникальных тегов
+    try {
+        const user_id = Number(req.session.user.user_id);
+
+        if (!Number.isInteger(user_id) || user_id <= 0) {
+            return res.status(400).json({ error: "Incorrect user ID" });
+        }
+
+        const tags = await database.GetTags(user_id);
+
+        res.json(tags);
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Cannot get tags" });
+    }
+});
+
+app.get("/api/search", isAuthenticated, async (req, res) => {
+    try {
+        const user_id = Number(req.session.user.user_id);
+        const query = req.query.q || "";
+        const sort = req.query.sort || "updated_desc";
+
+        let tags = [];
+
+        if (req.query.tags) {
+            tags = Array.isArray(req.query.tags) ? req.query.tags : [req.query.tags];
+        }
+
+        if (!Number.isInteger(user_id) || user_id <= 0) {
+            return res.status(400).json({ error: "Incorrect user ID" });
+        }
+
+        if (typeof query !== "string" ||
+            typeof sort !== "string" ||
+            !tags.every(tag => typeof tag === "string")) {
+            return res.status(400).json({ error: "Incorrect search parameters" });
+        }
+
+        const notes = await database.SearchNotes(
+            user_id,
+            query,
+            tags,
+            sort
+        );
+
+        res.json(notes);
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Search failed" });
+    }
+});
+
+app.post("/api/docs", isAuthenticated, async (req, res) => // POST - Create - создание документа
+{
+    console.log("Обработчик запущен");
+    try
+    {
+        const { title, content } = req.body;
+        const user_id  =  req.session.user.user_id;
+
+        if(!isValidName(title)){
+            return res.status(400).json({error: 'Incorrected file name' });
+        }
+        const tags = tagParser.ParseMarkdown(content || "");
+        
+        const note = await database.SaveNote(user_id, title, content, tags);
+
+        return res.status(201).json(note);
     }
     catch(error)
     {
@@ -69,29 +248,40 @@ app.post("/api/docs",async (req, res) => // POST - Create - создание д�
         console.error(error);
         res.status(500).json({error: "Cannot document created"});
     }
-})
+});
 
-app.put("/api/docs/:name", async (req, res) => // PUT-Update- обновление документа
+app.put("/api/docs/:id", isAuthenticated, async (req, res) => // PUT-Update- обновление документа
 {
-    const {name} = req.params;
-    const {markdown} = req.body;
-
-    if(!name || !isValidName(name)) 
-    {
-        return res.status(400).json({error: "ERROR_incorrect_name_document"});
-    }
-    if(typeof markdown !== "string")
-    {
-        return res.status(400).json({error: "Markdown must be a string"});
-    }
-
-    const filepath = getDocPath(name);
     try 
     {
-        await fs.access(filepath);
-        await fs.writeFile(filepath, markdown, "utf8");
+        const user_id = req.session.user.user_id;
+        const files_id = Number(req.params.id);
+        const {title, content} = req.body;
 
-        res.json({message: "Document Updated!!!"}, name);
+        if(!isValidName(title)){
+            return res.status(400).json({error: 'Incorrected file name' });
+        }
+
+        if(!Number.isInteger(files_id) || files_id <=0){
+            return res.status(400).json({error:'Incorrected file ID'});
+        }
+        const userNotes = await database.GetNotes(user_id);
+        const existingNote = userNotes.find(n => Number(n.files_id) === files_id);
+
+        if (!existingNote) {
+            return res.status(404).json({ error: "Document is not found" });    
+        }
+
+        const tags = tagParser.ParseMarkdown(content || "");
+
+        const note = await database.UpdateNote(user_id, files_id, title, content, tags);
+
+        if(!note){
+            return res.status(404).json({error: "Document not found"});
+        }
+
+
+        return res.status(200).json(note);
     }
     catch(error)
     {
@@ -101,22 +291,26 @@ app.put("/api/docs/:name", async (req, res) => // PUT-Update- обновлени
         console.error(error);
         res.status(500).json({error: "Cannot update document"});
     }
-})
+});
 
-app.delete("/api/docs/:name", async (req,res) => // Delete - удадление документа
+app.delete("/api/docs/:id", isAuthenticated, async (req,res) => // Delete - удадление документа
 {
-    const {name} = req.params;
-
-    if (!isValidName(name))
-    {
-        return res.status(400).json({error: "Incorrect document name"});
-    }
-
-    const filepath = getDocPath(name);
     try
     {
-        await fs.unlink(filepath);
-        res.status(204).end();
+        const user_id = req.session.user.user_id;
+        const files_id = Number(req.params.id);
+
+         if(!Number.isInteger(files_id) || files_id <=0){
+            return res.status(400).json({error:'Incorrect file ID'});
+        }
+
+        const deleted = await database.NoteDelete( user_id, files_id);
+
+        if(!deleted){
+            return res.status(404).json({error: "Document not found"});
+        }
+
+        return res.status(200).json({message: "Note Deleted"});
     }
     catch(error)
     {
@@ -127,137 +321,27 @@ app.delete("/api/docs/:name", async (req,res) => // Delete - удадление 
         res.status(500).json({error: "Cannot delete document"});
     }
     
-})
+});
 
-app.get("/api/docs/:name", async (req,res) =>{ // Read - стандартный просмотр
-    const name = req.params.name;
-
-    if (!isValidName(name))
-    {
-        return res.status(400).json({error: "Incorrect document name"});
-    }
-
-    const filepath = getDocPath(name);
-
+app.get("/api/docs", isAuthenticated, async (req,res) => // Получение всех заметок в json
+{
     try 
     {
-        const markdown = await fs.readFile(filepath, "utf8");
-        const html = await marked.parse(markdown);
-
-        res.json({
-            name, 
-            markdown, 
-            html});
-    }
-    catch(error)
-    {
-        if (error.code == "ENOENT"){
-             return res.status(404).json({error: "Document not found"});
+        const user_id = Number(req.session.user.user_id);
+        if(!Number.isInteger(user_id) || user_id <=0){
+            return res.status(400).json({error:'Incorrect user ID'});
         }
-        console.error(error);
-        res.status(500).json({error: "Server error"});
+        const notes = await database.GetNotes(user_id);
+
+        res.json(notes);
     }
-})
-
-app.get("/", async (req,res) => {
-    
-    try
-    {
-        const files = await fs.readdir(DOCS_DIR);
-
-        const names = files
-        .filter((file) => file.endsWith(".md"))
-        .map((file) => path.basename(file,".md"))
-        .filter((name) => /^[a-zA-Z0-9_-]+$/.test(name)).sort();
-
-        const items = names
-        .map((name) => `<li><a href="/docs/${name}">${name}</a></li>`)
-        .join("");
-
-        res.type("html").send(`
-        <!doctype html>
-        <html lang = "ru">
-            <head>
-                <meta charset = "UTF-8">
-                <meta name = "viewport" content = "width=device-width, initial-scale=1">
-                <title>База знаний/MainPage</title>
-                <style>
-                    body {
-                        max-width: 800px;
-                        margin: 40px auto;
-                        padding: 0 20px;
-                        font: 16px/1.7 system-ui, sans-serif;
-                    }
-                </style>
-            </head>
-            <body>
-                <h1>Документы</h1>
-                <ul>${items || "<li>Документов пока нет</li>"}</ul>
-            </body>
-        </html>
-        `);
-    }
-    catch(error)
+    catch (error)
     {
         console.error(error);
-        res.status(500).send("Server error");
-    }
-})
-
-app.get("/docs/:name", async (req,res) =>
-{
-    const name = req.params.name;
-
-    if (!isValidName(name))
-    {
-        return res.status(400).send("ERROR_incorrect_name_document");
-    }
-
-     const filepath = getDocPath(name);
-
-    try
-    {
-        const markdown = await fs.readFile(filepath, "utf8");
-        const html = await marked.parse(markdown);
-
-
-        res.type("html").send(`
-        <!doctype html>
-        <html lang = "ru">
-            <body>${html}</body>
-                <head>
-                    <meta charset = "UTF-8">
-                    <meta name = "viewport"content = "width"=device-width, initial-scale =1">
-                        <title>${name}</title>  
-                        <style>
-                        body {
-                            max-width: 800px;
-                            margin: 40px auto;
-                            padding: 0 20px;
-                            font: 16px/1.7 system-ui, sans-serif;
-                        }
-                        pre {
-                            overflow-x: auto;
-                            padding: 16px;
-                            background: #eae4e4
-                        }
-                        img {max-width: 100%;}
-                    </style>
-                </head>
-        </html>                      
-            `);
-    }
-    catch(error)
-    {
-        if (error.code == "ENOENT"){
-             return res.status(404).send("Document is not found");
-        }
-        console.error(error);
-        res.status(500).send("Server error");
+        res.status(500).json({error: "Cannot read file"});
     }
 });
-mountTags(app);
+
 app.listen(PORT,() =>{
     console.log("Server is start");
 });
-
