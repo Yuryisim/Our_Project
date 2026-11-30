@@ -4,7 +4,6 @@ const session = require("express-session");
 
 const database = require("./database");
 const { TagParser } = require("./tagParser");
-const { use } = require("marked");
 
 const app = express();
 const tagParser = new TagParser();
@@ -346,4 +345,3 @@ app.get("/api/docs", isAuthenticated, async (req,res) => // Получение �
 app.listen(PORT,() =>{
     console.log("Server is start");
 });
-
