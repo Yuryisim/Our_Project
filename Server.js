@@ -1,44 +1,176 @@
 'use strict';
 const express = require("express");
-const { marked } = require("marked");
+const session = require("express-session");
 
 const database = require("./database");
 const { TagParser } = require("./tagParser");
+const { use } = require("marked");
 
 const app = express();
 const tagParser = new TagParser();
 const PORT = 3000;
 
 app.use(express.json());
+
 app.use(express.urlencoded({extended: true}));
+
+app.use(session({
+    name: "connect.sid",
+    secret: process.env.SESSION_SECRET || "25yuqw674008er!%",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite:"lax",
+        maxAge: 1000*60*60
+    }
+}));
+
+app.use((req, res, next) => {
+    console.log("Запрос:", req.method, req.url);
+    console.log("User ID в сессии:", req.session?.user?.user_id);
+    next();
+});
+
+async function isAuthenticated(req, res, next)
+{
+    console.log("Запрос:", req.method, req.originalUrl);
+    console.log("ID при проверке:", req.sessionID);
+    console.log("User ID:", req.session?.user_id);
+
+    if(req.session && req.session.user){
+        console.log("Go next");
+        return next();
+    }
+
+    return res.status(401).json({error: "You are not authorized"});
+}
 
 function isValidName (name)
 {
-    return /^[a-zA-Z0-9_-]+$/.test(name);
+    return typeof name == "string" && name.trim().length > 0 && name.length <=200;
 }
 
-app.get("/api/docs", async (req,res) => // Получение всех заметок в json
-{
-    try 
+app.post("/api/register",  async (req,res) => {
+    try
     {
-        const user_id = Number(req.query.user_id);
-        if(!Number.isInteger(user_id) || user_id <=0){
-            return res.status(400).json({error:'Incorrect user ID'});
+        const { username, password } = req.body;
+        if (!username || !password){
+            return res.status(400).json({error: "Username and password are required"});
         }
-        const notes = await database.GetNotes(user_id);
 
-        res.json(notes);
+        const user_id = await database.SignUp(username, password);
+
+        const user = {
+            user_id: user_id
+        }
+
+        req.session.user = user;
+        
+        req.session.save((err) => {
+            if(err){
+                console.error(err);
+                return res.status(500).json({error: "Session save failed"});
+            }
+            res.status(201).json({
+                message: "Registration successful",
+                user: user
+            });
+        });
     }
-    catch (error)
+    catch(error)
     {
         console.error(error);
-        res.status(500).json({error: "Cannot read file"});
+        res.status(500).json({error: "Registration failed"});
     }
 });
 
-app.get("/api/tags", async (req, res) => { // получение всех уникальных тегов
+app.post("/api/login", async (req, res) => {
+    try
+    {
+        const { username, password } = req.body;
+        if (!username || !password){
+            return res.status(400).json({error: "Username and password are required"});
+        }
+
+        const user_id = await database.Verification(username, password);
+
+        if (!user_id){
+            return res.status(401).json({error: "incorrect username or password"});
+        }
+
+        const user = {
+            user_id: user_id
+        }
+
+        req.session.user = user;
+        req.session.save((err) => {
+            if(err){
+                console.error("Ошибка соханения сессии", err);
+                return res.status(500).json({error: "Session save failed"});
+            }
+
+            console.log("Сессия сохранена:", req.session);
+
+            return res.status(200).json({
+                message: "Login successful",
+                user: user
+            });
+        });
+      
+    }
+     catch(error)
+    {
+        console.error(error);
+        res.status(500).json({error: "Login failed"});
+    }
+});
+
+app.post("/api/logout", async (req, res) =>{
+    req.session.destroy((error) => {
+        if (error){
+            console.error(error);
+            return res.status(500).json({error: "Cannot logout"});
+        }
+
+        res.clearCookie("connect.sid");
+        return res.status(200).json({message: "Logout successful"});
+    });
+});
+
+app.delete("/api/account", isAuthenticated, async (req, res) => {
     try {
-        const user_id = Number(req.query.user_id);
+        const user_id = req.session.user.user_id;
+
+        await database.UserDelete(user_id);
+
+        req.session.destroy((error) => {
+            if (error) {
+                console.error(error);
+                return res.status(500).json({
+                    error: "Account deleted, but session could not be destroyed"
+                });
+            }
+
+            res.clearCookie("connect.sid");
+
+            return res.status(200).json({
+                message: "Account deleted successfully"
+            });
+        });
+    }
+    catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            error: "Cannot delete account"
+        });
+    }
+});
+
+app.get("/api/tags", isAuthenticated, async (req, res) => { // получение всех уникальных тегов
+    try {
+        const user_id = Number(req.session.user.user_id);
 
         if (!Number.isInteger(user_id) || user_id <= 0) {
             return res.status(400).json({ error: "Incorrect user ID" });
@@ -54,9 +186,9 @@ app.get("/api/tags", async (req, res) => { // получение всех уни
     }
 });
 
-app.get("/api/search", async (req, res) => {
+app.get("/api/search", isAuthenticated, async (req, res) => {
     try {
-        const user_id = Number(req.query.user_id);
+        const user_id = Number(req.session.user.user_id);
         const query = req.query.q || "";
         const sort = req.query.sort || "updated_desc";
 
@@ -91,23 +223,22 @@ app.get("/api/search", async (req, res) => {
     }
 });
 
-app.post("/api/docs",async (req, res) => // POST - Create - создание документа
+app.post("/api/docs", isAuthenticated, async (req, res) => // POST - Create - создание документа
 {
+    console.log("Обработчик запущен");
     try
     {
-        const { user_id, title, content } = req.body;
+        const { title, content } = req.body;
+        const user_id  =  req.session.user.user_id;
 
         if(!isValidName(title)){
             return res.status(400).json({error: 'Incorrected file name' });
         }
-        const tags = tagParser.ParseMarkdown(content);
+        const tags = tagParser.ParseMarkdown(content || "");
         
-        const file_id = await database.SaveNote(user_id, title, content, tags);
+        const note = await database.SaveNote(user_id, title, content, tags);
 
-        res.status(201).json({
-            message: 'Note is created',
-            files_id: file_id
-        });
+        return res.status(201).json(note);
     }
     catch(error)
     {
@@ -118,28 +249,40 @@ app.post("/api/docs",async (req, res) => // POST - Create - создание д�
         console.error(error);
         res.status(500).json({error: "Cannot document created"});
     }
-})
+});
 
-app.put("/api/docs/:id", async (req, res) => // PUT-Update- обновление документа
+app.put("/api/docs/:id", isAuthenticated, async (req, res) => // PUT-Update- обновление документа
 {
     try 
     {
+        const user_id = req.session.user.user_id;
         const files_id = Number(req.params.id);
         const {title, content} = req.body;
 
         if(!isValidName(title)){
-            res.status(400).json({error: 'Incorrected file name' });
+            return res.status(400).json({error: 'Incorrected file name' });
         }
 
         if(!Number.isInteger(files_id) || files_id <=0){
             return res.status(400).json({error:'Incorrected file ID'});
         }
-        
-        const tags = tagParser.ParseMarkdown(content);
+        const userNotes = await database.GetNotes(user_id);
+        const existingNote = userNotes.find(n => Number(n.files_id) === files_id);
 
-        await database.UpdateNote(files_id, title, content, tags);
+        if (!existingNote) {
+            return res.status(404).json({ error: "Document is not found" });    
+        }
 
-        res.json({message: 'Notes is update'});
+        const tags = tagParser.ParseMarkdown(content || "");
+
+        const note = await database.UpdateNote(user_id, files_id, title, content, tags);
+
+        if(!note){
+            return res.status(404).json({error: "Document not found"});
+        }
+
+
+        return res.status(200).json(note);
     }
     catch(error)
     {
@@ -149,19 +292,26 @@ app.put("/api/docs/:id", async (req, res) => // PUT-Update- обновление
         console.error(error);
         res.status(500).json({error: "Cannot update document"});
     }
-})
+});
 
-app.delete("/api/docs/:id", async (req,res) => // Delete - удадление документа
+app.delete("/api/docs/:id", isAuthenticated, async (req,res) => // Delete - удадление документа
 {
     try
     {
+        const user_id = req.session.user.user_id;
         const files_id = Number(req.params.id);
 
          if(!Number.isInteger(files_id) || files_id <=0){
             return res.status(400).json({error:'Incorrect file ID'});
         }
 
-        await database.NoteDelete(files_id);
+        const deleted = await database.NoteDelete( user_id, files_id);
+
+        if(!deleted){
+            return res.status(404).json({error: "Document not found"});
+        }
+
+        return res.status(200).json({message: "Note Deleted"});
     }
     catch(error)
     {
@@ -172,7 +322,27 @@ app.delete("/api/docs/:id", async (req,res) => // Delete - удадление д
         res.status(500).json({error: "Cannot delete document"});
     }
     
-})
+});
+
+app.get("/api/docs", isAuthenticated, async (req,res) => // Получение всех заметок в json
+{
+    try 
+    {
+        const user_id = Number(req.session.user.user_id);
+        if(!Number.isInteger(user_id) || user_id <=0){
+            return res.status(400).json({error:'Incorrect user ID'});
+        }
+        const notes = await database.GetNotes(user_id);
+
+        res.json(notes);
+    }
+    catch (error)
+    {
+        console.error(error);
+        res.status(500).json({error: "Cannot read file"});
+    }
+});
+
 app.listen(PORT,() =>{
     console.log("Server is start");
 });
